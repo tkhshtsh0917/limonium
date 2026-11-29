@@ -31,6 +31,7 @@ An agent that searches for information has to keep track of what it has found, w
 - Folding a log into the state of its task, with the invariants every recorded op satisfies; a log that breaks one is rejected with the name of the invariant.
 - The standing of claims and questions, derived from the state under the criteria the task was opened with: which claims are supported, contested, refuted or stale, and which may be cited.
 - Anchoring a quote to a byte span of the stored text: byte for byte first, then after normalizing both sides, never approximately.
+- The kernel, the single writer of a task's log: it commits ops, records rejected proposals, stores fetched sources with their text, anchors quotes, and forks a task at any point. In-memory stores for logs and blobs.
 - [Conformance data](conformance/v0/README.md) that pins the contract down for implementations in other languages: the vocabulary, logs with the state they establish, logs that must be rejected, and anchoring vectors.
 
 ## Development

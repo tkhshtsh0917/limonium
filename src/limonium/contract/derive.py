@@ -98,6 +98,16 @@ def live_site(state: State, text_blob: str) -> str | None:
     return None
 
 
+def live_contents(state: State, url: str) -> tuple[str, ...]:
+    """Return the raw blobs that ``url`` was fetched with and is not known to have replaced."""
+    source = state.sources.get(url)
+
+    if source is None:
+        return ()
+
+    return tuple(raw_blob for raw_blob, urls in state.raws.items() if url in urls and raw_blob not in source.dead)
+
+
 def claim_standings(state: State) -> dict[str, ClaimStanding]:
     """Return the standing of every claim of ``state`` under the task's criteria."""
     criteria = state.opening.criteria
