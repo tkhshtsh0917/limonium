@@ -41,6 +41,8 @@ limonium = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# What the tests of several areas share lies next to the directories of the areas.
+pythonpath = ["tests"]
 
 [tool.ruff]
 target-version = "py311"
