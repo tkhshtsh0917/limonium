@@ -1,145 +1,11 @@
-"""The vocabulary of ops: what may be recorded, with which fields, and by whom.
-
-The vocabulary is a table, not code. `vocabulary_document` renders it as a canonical value, so an
-implementation in another language can read the same table, and a stored copy of that document guards
-the contract against accidental change.
-"""
+"""The vocabulary itself: one entry for every type of op. This table is the contract; code reads it and never repeats it."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from enum import StrEnum
+from dataclasses import replace
 
-from .canonical import CanonicalValue
-from .version import CONTRACT_VERSION
-
-
-class OpType(StrEnum):
-    """What happened. Names are in the past tense: an op records a fact, it is not a command."""
-
-    SOURCE_FETCHED = "SOURCE_FETCHED"
-    TEXT_EXTRACTED = "TEXT_EXTRACTED"
-    SOURCE_INVALIDATED = "SOURCE_INVALIDATED"
-
-    QUESTION_OPENED = "QUESTION_OPENED"
-    QUESTION_CLOSED = "QUESTION_CLOSED"
-    QUERY_ISSUED = "QUERY_ISSUED"
-    QUERY_RETURNED = "QUERY_RETURNED"
-    DEAD_END_NOTED = "DEAD_END_NOTED"
-
-    CLAIM_NOTED = "CLAIM_NOTED"
-    LINK_ANCHORED = "LINK_ANCHORED"
-    HYPOTHESIS_NOTED = "HYPOTHESIS_NOTED"
-    CLAIM_RETRACTED = "CLAIM_RETRACTED"
-
-    LINK_JUDGED = "LINK_JUDGED"
-    CLAIMS_EQUATED = "CLAIMS_EQUATED"
-    CLAIMS_DISTINGUISHED = "CLAIMS_DISTINGUISHED"
-    EQUATION_REVOKED = "EQUATION_REVOKED"
-    CONFLICT_RESOLVED = "CONFLICT_RESOLVED"
-
-    TASK_OPENED = "TASK_OPENED"
-    MODEL_CALLED = "MODEL_CALLED"
-    VIEW_RENDERED = "VIEW_RENDERED"
-    PROPOSAL_REJECTED = "PROPOSAL_REJECTED"
-    STOP_REQUESTED = "STOP_REQUESTED"
-    STOP_VETOED = "STOP_VETOED"
-    ANSWER_COMMITTED = "ANSWER_COMMITTED"
-    CHECKPOINTED = "CHECKPOINTED"
-    TASK_SEALED = "TASK_SEALED"
-
-    LEAD_IMPORTED = "LEAD_IMPORTED"
-
-
-class ActorKind(StrEnum):
-    """Where an op originates. The kernel commits every op; the actor says whose statement it is."""
-
-    KERNEL = "kernel"
-    USER = "user"
-    POLICY = "policy"
-    JUDGE = "judge"
-    TOOL = "tool"
-
-
-class Outcome(StrEnum):
-    """How a question was closed."""
-
-    ANSWERED = "answered"
-    ABANDONED = "abandoned"
-    MERGED = "merged"
-
-
-class Polarity(StrEnum):
-    """What a quote was proposed to do to a claim."""
-
-    SUPPORT = "support"
-    REFUTE = "refute"
-
-
-class Match(StrEnum):
-    """How a quote was found in a text: byte for byte, or after normalizing both."""
-
-    EXACT = "exact"
-    NORMALIZED = "normalized"
-
-
-class Verdict(StrEnum):
-    """What a judge found a span to do to a claim."""
-
-    ENTAILS = "entails"
-    CONTRADICTS = "contradicts"
-    NEUTRAL = "neutral"
-
-
-class Origin(StrEnum):
-    """Where a hypothesis comes from."""
-
-    PARAMETRIC = "parametric"
-    LEAD = "lead"
-    INFERENCE = "inference"
-
-
-class FieldKind(StrEnum):
-    """The shape a field's value must have."""
-
-    DIGEST = "digest"
-    TEXT = "text"
-    COUNT = "count"
-    SCORE = "score"
-    TIER = "tier"
-    SPAN = "span"
-    DIGESTS = "digests"
-    TEXTS = "texts"
-    CHOICE = "choice"
-    RESULTS = "results"
-    VALUE = "value"
-
-
-@dataclass(frozen=True, slots=True)
-class Field:
-    """One field of an op body. `choices` lists the allowed values of a choice field."""
-
-    name: str
-    kind: FieldKind
-    required: bool = True
-    choices: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class OpSpec:
-    """The rules for one op type.
-
-    `identity` names the fields that make two ops the same fact; recording the same fact twice leaves
-    one op. `None` marks an event, which is identified by its position in the log and may repeat.
-    `rules` names checks that involve more than one field.
-    """
-
-    type: OpType
-    actors: frozenset[ActorKind]
-    fields: tuple[Field, ...] = ()
-    identity: tuple[str, ...] | None = None
-    actor_in_identity: bool = False
-    rules: tuple[str, ...] = ()
+from .choices import ActorKind, Match, OpType, Origin, Outcome, Polarity, Verdict
+from .spec import Field, FieldKind, OpSpec
 
 
 def _digest(name: str) -> Field:
@@ -175,10 +41,19 @@ def _by(*kinds: ActorKind) -> frozenset[ActorKind]:
 
 
 _KERNEL = _by(ActorKind.KERNEL)
+
+
 _POLICY = _by(ActorKind.POLICY)
+
+
 _JUDGE = _by(ActorKind.JUDGE)
+
+
 _SCORE = Field("score", FieldKind.SCORE)
+
+
 _TIER = Field("tier", FieldKind.TIER)
+
 
 _SPECS = (
     # Evidence
@@ -386,37 +261,3 @@ _SPECS = (
         identity=("from_task", "claim_id"),
     ),
 )
-
-_SPEC_BY_TYPE = {spec.type: spec for spec in _SPECS}
-
-
-def spec_of(op_type: OpType) -> OpSpec:
-    """Return the rules for ``op_type``."""
-    return _SPEC_BY_TYPE[op_type]
-
-
-def vocabulary_document() -> CanonicalValue:
-    """Render the whole vocabulary as a canonical value, for other implementations and for audits."""
-    return {
-        "contract": CONTRACT_VERSION,
-        "ops": {spec.type.value: _spec_document(spec) for spec in _SPECS},
-    }
-
-
-def _spec_document(spec: OpSpec) -> CanonicalValue:
-    return {
-        "actors": sorted(kind.value for kind in spec.actors),
-        "fields": [_field_document(field) for field in spec.fields],
-        "identity": None if spec.identity is None else list(spec.identity),
-        "actor_in_identity": spec.actor_in_identity,
-        "rules": list(spec.rules),
-    }
-
-
-def _field_document(field: Field) -> CanonicalValue:
-    return {
-        "name": field.name,
-        "kind": field.kind.value,
-        "required": field.required,
-        "choices": [str(choice) for choice in field.choices],
-    }
