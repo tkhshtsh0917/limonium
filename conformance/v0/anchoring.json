@@ -1,0 +1,384 @@
+{
+  "limits": {
+    "min_characters": 12,
+    "max_characters": 400
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "note": "The quote occurs byte for byte.",
+      "quote": "founded by X in 1999",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "founded by X in 1999",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "exact_without_white_space_at_the_ends",
+      "note": "White space around the quote is not part of it.",
+      "quote": "  founded by X in 1999\n",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "founded by X in 1999",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "exact_multibyte",
+      "note": "Offsets are bytes of UTF-8, not characters.",
+      "quote": "1999\u5e74\u306b\u5927\u962a\u3067\u8a2d\u7acb\u3055\u308c\u305f",
+      "texts": [
+        "\u5f53\u793e\u306f1999\u5e74\u306b\u5927\u962a\u3067\u8a2d\u7acb\u3055\u308c\u305f\u3002\u305d\u306e\u5f8c\u30012005\u5e74\u306b\u6771\u4eac\u3078\u79fb\u8ee2\u3057\u305f\u3002"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "1999\u5e74\u306b\u5927\u962a\u3067\u8a2d\u7acb\u3055\u308c\u305f",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "exact_counts_every_occurrence",
+      "note": "Two occurrences in the first text and one in the second.",
+      "quote": "was founded in 1999",
+      "texts": [
+        "It was founded in 1999. Records say it was founded in 1999 by X.",
+        "The firm was founded in 1999."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "was founded in 1999",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 3
+      }
+    },
+    {
+      "name": "exact_counts_overlapping_occurrences",
+      "note": "Occurrences at 0, 3 and 6 overlap.",
+      "quote": "abcabcabcabc",
+      "texts": [
+        "abcabcabcabcabcabc"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "abcabcabcabc",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 3
+      }
+    },
+    {
+      "name": "the_order_of_the_texts_decides",
+      "note": "The same texts in the other order.",
+      "quote": "was founded in 1999",
+      "texts": [
+        "The firm was founded in 1999.",
+        "It was founded in 1999. Records say it was founded in 1999 by X."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "was founded in 1999",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 3
+      }
+    },
+    {
+      "name": "exact_in_a_later_text_beats_normalized_in_an_earlier_one",
+      "note": "Exact candidates, if any, are the only candidates.",
+      "quote": "was founded in 1999",
+      "texts": [
+        "The firm WAS FOUNDED IN 1999 by X.",
+        "The firm was founded in 1999 by X."
+      ],
+      "expect": {
+        "text": 1,
+        "covers": "was founded in 1999",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_white_space",
+      "note": "A line break, two spaces and a tab stand for single spaces.",
+      "quote": "founded by X in 1999",
+      "texts": [
+        "The company was founded\n  by X in\t1999."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "founded\n  by X in\t1999",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_case",
+      "note": "Case is folded on both sides.",
+      "quote": "founded by x in 1999",
+      "texts": [
+        "THE COMPANY WAS FOUNDED BY X IN 1999."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "FOUNDED BY X IN 1999",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_full_width",
+      "note": "Full-width letters and digits fold to ASCII.",
+      "quote": "abc\u682a\u5f0f\u4f1a\u793e\u306f1999\u5e74\u306b\u8a2d\u7acb",
+      "texts": [
+        "\uff21\uff22\uff23\u682a\u5f0f\u4f1a\u793e\u306f\uff11\uff19\uff19\uff19\u5e74\u306b\u8a2d\u7acb\u3055\u308c\u305f\u3002"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "\uff21\uff22\uff23\u682a\u5f0f\u4f1a\u793e\u306f\uff11\uff19\uff19\uff19\u5e74\u306b\u8a2d\u7acb",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_half_width_katakana",
+      "note": "A half-width voiced sound mark merges with the character before it.",
+      "quote": "\u30c7\u30fc\u30bf\u30d9\u30fc\u30b9\u306f1999\u5e74\u306b\u516c\u958b",
+      "texts": [
+        "\uff83\uff9e\uff70\uff80\uff8d\uff9e\uff70\uff7d\u306f1999\u5e74\u306b\u516c\u958b\u3055\u308c\u305f\u3002"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "\uff83\uff9e\uff70\uff80\uff8d\uff9e\uff70\uff7d\u306f1999\u5e74\u306b\u516c\u958b",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_decomposed_accent",
+      "note": "A letter and a combining accent fold to the composed letter.",
+      "quote": "caf\u00e9 de la paix opened",
+      "texts": [
+        "Cafe\u0301 de la Paix opened in 1862."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "Cafe\u0301 de la Paix opened",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_sharp_s",
+      "note": "One character folds to two.",
+      "quote": "die strasse wurde 1999",
+      "texts": [
+        "Die Stra\u00dfe wurde 1999 gebaut."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "Die Stra\u00dfe wurde 1999",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_ligature",
+      "note": "A ligature folds to its letters.",
+      "quote": "the final report was published",
+      "texts": [
+        "The \ufb01nal report was published in 2001."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "The \ufb01nal report was published",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "rejected_when_the_quote_starts_inside_a_unit",
+      "note": "The quote starts at the second letter of the ligature; a candidate starts where a unit starts.",
+      "quote": "inal report was published",
+      "texts": [
+        "The \ufb01nal report was published in 2001."
+      ],
+      "expect": {
+        "rejected": "quote_not_found"
+      }
+    },
+    {
+      "name": "normalized_other_spaces",
+      "note": "An ideographic space and a no-break space are white space.",
+      "quote": "\u8a2d\u7acb\u5e74\u306f 1999\u5e74\u3001 \u5275\u696d\u8005\u306fX\u6c0f\u3067\u3042\u308b",
+      "texts": [
+        "\u8a2d\u7acb\u5e74\u306f\u30001999\u5e74\u3001\u00a0\u5275\u696d\u8005\u306fX\u6c0f\u3067\u3042\u308b\u3002"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "\u8a2d\u7acb\u5e74\u306f\u30001999\u5e74\u3001\u00a0\u5275\u696d\u8005\u306fX\u6c0f\u3067\u3042\u308b",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "normalized_counts_every_candidate",
+      "note": "Two normalized candidates in one text.",
+      "quote": "founded by x in 1999",
+      "texts": [
+        "Founded By X In 1999; FOUNDED BY X IN 1999."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "Founded By X In 1999",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 2
+      }
+    },
+    {
+      "name": "normalized_hangul_jamo",
+      "note": "Conjoining jamo fold to syllables; a vowel has no combining class but merges with the consonant before it.",
+      "quote": "\ub300\ud55c\ubbfc\uad6d\uc740 1948\ub144\uc5d0 \uc218\ub9bd\ub418\uc5c8\ub2e4",
+      "texts": [
+        "\u1103\u1162\u1112\u1161\u11ab\u1106\u1175\u11ab\u1100\u116e\u11a8\u110b\u1173\u11ab 1948\u1102\u1167\u11ab\u110b\u1166 \u1109\u116e\u1105\u1175\u11b8\u1103\u116c\u110b\u1165\u11bb\u1103\u1161."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "\u1103\u1162\u1112\u1161\u11ab\u1106\u1175\u11ab\u1100\u116e\u11a8\u110b\u1173\u11ab 1948\u1102\u1167\u11ab\u110b\u1166 \u1109\u116e\u1105\u1175\u11b8\u1103\u116c\u110b\u1165\u11bb\u1103\u1161",
+        "occurrence": 0,
+        "match": "normalized",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "rejected_when_units_fold_differently_than_the_whole",
+      "note": "U+0F73 has no combining class but decomposes into combining marks, so the accent after it composes with the letter before it only when the stretch is folded as a whole. Known limit of unit-wise folding.",
+      "quote": "xxxxxxxxxxxx a\u0f73\u0301",
+      "texts": [
+        "XXXXXXXXXXXX A\u0f73\u0301 YYY"
+      ],
+      "expect": {
+        "rejected": "quote_not_found"
+      }
+    },
+    {
+      "name": "rejected_not_found",
+      "note": "One character differs; there is no approximate matching.",
+      "quote": "founded by Y in 1999",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "rejected": "quote_not_found"
+      }
+    },
+    {
+      "name": "rejected_too_short",
+      "note": "Seven characters.",
+      "quote": "in 1999",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "rejected": "quote_too_short"
+      }
+    },
+    {
+      "name": "rejected_white_space_only",
+      "note": "Nothing is left after normalization.",
+      "quote": "   \n\t  ",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "rejected": "quote_too_short"
+      }
+    },
+    {
+      "name": "rejected_too_long",
+      "note": "401 characters.",
+      "quote": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "texts": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expect": {
+        "rejected": "quote_too_long"
+      }
+    },
+    {
+      "name": "rejected_when_the_quote_ends_before_a_combining_mark",
+      "note": "The text reads q with an acute accent; the mark belongs to the unit of the letter even though the two do not compose.",
+      "quote": "abcdefghijklmnopq",
+      "texts": [
+        "ABCDEFGHIJKLMNOPQ\u0301 and more"
+      ],
+      "expect": {
+        "rejected": "quote_not_found"
+      }
+    },
+    {
+      "name": "exactly_the_minimum_length",
+      "note": "Twelve characters.",
+      "quote": "founded by X",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "founded by X",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    },
+    {
+      "name": "rejected_one_below_the_minimum_length",
+      "note": "Eleven characters.",
+      "quote": "ounded by X",
+      "texts": [
+        "The company was founded by X in 1999. It moved to Osaka in 2005."
+      ],
+      "expect": {
+        "rejected": "quote_too_short"
+      }
+    },
+    {
+      "name": "exactly_the_maximum_length",
+      "note": "400 characters.",
+      "quote": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "texts": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expect": {
+        "text": 0,
+        "covers": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "occurrence": 0,
+        "match": "exact",
+        "n_candidates": 1
+      }
+    }
+  ]
+}

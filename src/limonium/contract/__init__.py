@@ -4,6 +4,7 @@ Everything here is a pure function over plain data. Two implementations of the c
 same bytes and the same identifiers for the same input.
 """
 
+from .anchor import DEFAULT_QUOTE_LIMITS, Anchor, QuoteLimits, QuoteRejected, QuoteRejection, anchor_quote
 from .canonical import MAX_SAFE_INTEGER, CanonicalEncodingError, CanonicalValue, canonical_bytes
 from .criteria import ANCHOR_TIER, JUDGE_TIERS, Criteria, criteria_from, criteria_value
 from .derive import (
@@ -28,7 +29,7 @@ from .ids import (
     span_id,
     text_claim_id,
 )
-from .normalize import UNICODE_VERSION, norm_v1
+from .normalize import UNICODE_VERSION, WHITE_SPACE, fold_v1, norm_v1
 from .ops import (
     MAX_SCORE,
     Entry,
@@ -47,6 +48,7 @@ from .vocabulary import (
     ActorKind,
     Field,
     FieldKind,
+    Match,
     OpSpec,
     OpType,
     Origin,
@@ -60,11 +62,14 @@ from .vocabulary import (
 __all__ = [
     "ANCHOR_TIER",
     "CONTRACT_VERSION",
+    "DEFAULT_QUOTE_LIMITS",
     "JUDGE_TIERS",
     "MAX_SAFE_INTEGER",
     "MAX_SCORE",
     "UNICODE_VERSION",
+    "WHITE_SPACE",
     "ActorKind",
+    "Anchor",
     "CanonicalEncodingError",
     "CanonicalValue",
     "ClaimStanding",
@@ -74,6 +79,7 @@ __all__ = [
     "Field",
     "FieldKind",
     "LogInvariantError",
+    "Match",
     "Op",
     "OpSpec",
     "OpType",
@@ -83,12 +89,16 @@ __all__ = [
     "Polarity",
     "QuestionStanding",
     "QuestionStatus",
+    "QuoteLimits",
+    "QuoteRejected",
+    "QuoteRejection",
     "Span",
     "State",
     "Verdict",
     "Violation",
     "actor_kind",
     "advance",
+    "anchor_quote",
     "begin",
     "blob_id",
     "canonical_bytes",
@@ -102,6 +112,7 @@ __all__ = [
     "encode_entry",
     "entry_line",
     "fold",
+    "fold_v1",
     "has_fact",
     "hypothesis_id",
     "is_digest",

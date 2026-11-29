@@ -76,6 +76,13 @@ class Polarity(StrEnum):
     REFUTE = "refute"
 
 
+class Match(StrEnum):
+    """How a quote was found in a text: byte for byte, or after normalizing both."""
+
+    EXACT = "exact"
+    NORMALIZED = "normalized"
+
+
 class Verdict(StrEnum):
     """What a judge found a span to do to a claim."""
 
@@ -255,7 +262,7 @@ _SPECS = (
             _digest("claim_id"),
             Field("span", FieldKind.SPAN),
             _choice("polarity", *Polarity),
-            _choice("match", "exact", "normalized"),
+            _choice("match", *Match),
             _count("n_candidates"),
         ),
         identity=("claim_id", "span", "polarity"),
