@@ -90,6 +90,19 @@ class Extractor(Protocol):
         ...
 
 
+class TokenCounter(Protocol):
+    """Says how many tokens a text is. The same version gives the same count for the same text."""
+
+    @property
+    def name(self) -> str:
+        """The counter's name and version, as in ``bytes4@1``."""
+        ...
+
+    def count(self, text: str) -> int:
+        """Return the number of tokens in ``text``."""
+        ...
+
+
 class SearchTool(Protocol):
     """Finds documents for a query. The documents come with their text, best first."""
 
