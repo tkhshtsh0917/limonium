@@ -893,6 +893,12 @@
           "kind": "count",
           "name": "budget",
           "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
+          "name": "memo",
+          "required": false
         }
       ],
       "identity": null,

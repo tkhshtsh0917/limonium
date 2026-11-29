@@ -151,6 +151,30 @@ def test_asking_for_the_context_begins_a_step_and_records_what_was_rendered() ->
     assert (rendered.body["tokens_est"], rendered.body["budget"]) == (len(context) // 4, 8_000)
 
 
+def test_a_view_without_a_memo_records_none() -> None:
+    episode, _ = open_episode()
+
+    episode.context()
+
+    assert "memo" not in episode.kernel.entries()[-1].op.body
+
+
+def test_what_a_renderer_wants_to_find_again_is_recorded_with_the_view() -> None:
+    class Remembering:
+        name = "remembering@test"
+
+        def render(self, view: TaskView, budget: int) -> Rendered:
+            return Rendered("context", 2, memo={"entries": len(view.entries)})
+
+    ports = Ports(log=MemoryLog(), blobs=MemoryBlobStore(), clock=ManualClock(START))
+    spec = TaskSpec(task="task-1", question_text=QUESTION, criteria=Criteria(required_tier=0, min_sources=1))
+    episode = Episode.open(spec, ports, Harness(search=Corpus(ManualClock(START)), renderer=Remembering()))
+
+    episode.context()
+
+    assert fields(episode.kernel.entries()[-1].op)["memo"] == {"entries": 2}
+
+
 def test_asking_for_the_context_twice_renders_once() -> None:
     episode, _ = open_episode()
 

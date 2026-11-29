@@ -355,7 +355,13 @@ _SPECS = (
     OpSpec(
         OpType.VIEW_RENDERED,
         actors=_KERNEL,
-        fields=(_text("renderer"), _digest("view_hash"), _count("tokens_est"), _count("budget")),
+        fields=(
+            _text("renderer"),
+            _digest("view_hash"),
+            _count("tokens_est"),
+            _count("budget"),
+            _optional(_value("memo")),
+        ),
     ),
     OpSpec(
         OpType.PROPOSAL_REJECTED,

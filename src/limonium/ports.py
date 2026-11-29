@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from .contract import Entry, State
+from .contract import CanonicalValue, Entry, State
 
 
 class BlobNotFound(KeyError):
@@ -144,10 +144,15 @@ class TaskView:
 
 @dataclass(frozen=True, slots=True)
 class Rendered:
-    """A context for the model, with an estimate of its length in tokens."""
+    """A context for the model, with an estimate of its length in tokens.
+
+    `memo` is what the renderer wants to find again at its next render. It is recorded with the
+    view, so a renderer that remembers something is still a function of the log.
+    """
 
     text: str
     tokens: int
+    memo: CanonicalValue | None = None
 
 
 class Renderer(Protocol):

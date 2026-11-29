@@ -205,6 +205,9 @@ class Episode:
             "budget": budget,
         }
 
+        if rendered.memo is not None:
+            body["memo"] = rendered.memo
+
         kernel.record(OpType.VIEW_RENDERED, KERNEL, body)
 
         return rendered.text
