@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from helpers import rendered_again
+
 from limonium import Completion, Episode, Fetched, Harness, ManualClock, MemoryBlobStore, MemoryLog, Ports, TaskSpec
 from limonium.accounting import ByteEstimate
 from limonium.contract import Criteria, QuoteLimits
@@ -152,3 +154,13 @@ def test_the_estimate_of_a_context_is_the_count_of_its_tokens() -> None:
 
     assert rendered.body["tokens_est"] == ByteEstimate().count(context)
     assert rendered.body["renderer"] == "append_only@0+bytes4@1"
+
+
+def test_every_context_can_be_rendered_again_from_the_log() -> None:
+    episode = open_episode()
+
+    take(episode, "<search>company founder</search>", NOTE, "Thinking.")
+    pairs = rendered_again(episode.kernel.entries(), episode.kernel.blobs, AppendOnly())
+
+    assert len(pairs) == 3
+    assert all(recorded == again for recorded, again in pairs)
