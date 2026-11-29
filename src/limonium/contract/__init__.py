@@ -10,12 +10,15 @@ from .criteria import ANCHOR_TIER, JUDGE_TIERS, Criteria, criteria_from, criteri
 from .derive import (
     ClaimStanding,
     ClaimStatus,
+    LiveLink,
     QuestionStanding,
     QuestionStatus,
     citable_claims,
     claim_standings,
     live_contents,
+    live_links,
     live_site,
+    live_url,
     question_standings,
 )
 from .fold import LogInvariantError, Violation, advance, begin, check, fold, has_fact
@@ -79,6 +82,7 @@ __all__ = [
     "Entry",
     "Field",
     "FieldKind",
+    "LiveLink",
     "LogInvariantError",
     "Match",
     "Op",
@@ -119,7 +123,9 @@ __all__ = [
     "is_digest",
     "keyed_claim_id",
     "live_contents",
+    "live_links",
     "live_site",
+    "live_url",
     "norm_v1",
     "op_id",
     "parse_entry_line",
