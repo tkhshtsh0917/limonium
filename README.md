@@ -1,2 +1,48 @@
 # limonium
-Deterministic memory harness for information-seeking agents: lossless evidence, an append-only op log, and state you can replay and time-travel. Runs in memory, on local disk, or on object storage.
+
+Deterministic memory harness for information-seeking agents: lossless evidence, an append-only op log, and state you can replay and time-travel.
+
+## Status
+
+Early development. Nothing is released and every interface may change.
+
+| Version | Goal | State |
+| --- | --- | --- |
+| 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | In progress |
+| 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | Planned |
+
+What exists today is listed under [What is implemented](#what-is-implemented). The rest of this document describes the design the project is working towards.
+
+## Idea
+
+An agent that searches for information has to keep track of what it has found, what supports it and what is still open. limonium keeps that state outside the model and rebuilds the model's context from it at every step.
+
+- **Two sources of truth.** The text that was fetched, stored as content-addressed blobs, and an append-only log of ops that records what happened. Everything else — claim status, indexes, the rendered context — is derived and can be recomputed.
+- **Models propose, the kernel commits.** A model's output is parsed into proposals. The kernel records only those that pass its checks. A model quotes the passage that supports a claim; the kernel resolves the quote to a byte range in the stored text, so a recorded link always points at text that exists.
+- **Record and replay.** Model outputs are stored with the model version and the hash of the input. Rebuilding state replays the record and never calls a model again, so any past state and context can be reproduced.
+- **Status is derived.** Whether a claim is supported is computed from the recorded links and judgments. A model cannot mark its own claim as verified.
+- **Every mechanism can be switched off.** Tokens, calls and time are recorded as ops, so variants can be compared at an equal budget on the same log.
+
+## What is implemented
+
+- The project scaffold: a locked development environment and local checks.
+
+## Development
+
+Install [mise](https://mise.jdx.dev/getting-started.html), then:
+
+```bash
+git clone https://github.com/tkhshtsh0917/limonium.git
+cd limonium
+
+mise trust
+mise install
+mise run setup
+mise run check
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project settings and the rules for changes.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).

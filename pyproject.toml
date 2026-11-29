@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limonium"
+version = "0.1.0.dev0"
+description = "Deterministic memory harness for information-seeking agents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
+requires-python = ">=3.11"
+# The kernel uses the standard library only.
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/tkhshtsh0917/limonium"
+
+[dependency-groups]
+dev = [
+  "pytest>=9,<10",
+  "hypothesis>=6.100,<7",
+  "ruff>=0.17",
+  "mypy==2.4.1",
+  "build>=1,<2",
+  "setuptools>=77.0.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["limonium*"]
+
+[tool.setuptools.package-data]
+limonium = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+files = ["src/limonium", "tests", "scripts"]
+# The development environment (.python-version); ruff keeps the syntax at 3.11.
+python_version = "3.12"
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+follow_imports = "silent"

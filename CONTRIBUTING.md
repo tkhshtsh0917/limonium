@@ -1,0 +1,63 @@
+# Contributing to limonium
+
+## Project settings
+
+| Setting | Source of truth |
+| --- | --- |
+| Purpose and deliverable | A Python library: a deterministic memory harness for information-seeking agents. See [README](README.md) |
+| Target environments | One process. Developed on macOS (arm64); CI runs on Linux |
+| Python | Development version in `.python-version`; supported minimum in `pyproject.toml` |
+| Tools | mise pins uv and Betterleaks in `mise.toml` |
+| Dependencies | The kernel uses the standard library only. Developer tools use the `dev` group in `pyproject.toml` |
+| Reproducibility | `uv.lock` pins the development environment |
+| Quality | Ruff formatting and lint, mypy, pytest, package build, Betterleaks |
+| Documentation | README and this file, in English |
+| Distribution | Source repository only. No package publishing job is configured |
+| License | Apache-2.0; LICENSE and NOTICE are included in the wheel and the sdist |
+
+The package version is defined by `project.version`; the exported `__version__` must agree.
+
+## Setup and validation
+
+Install [mise](https://mise.jdx.dev/getting-started.html), inspect the checkout configuration, then run:
+
+```bash
+mise trust
+mise install
+mise run setup
+mise run check
+```
+
+`setup` installs the locked dependencies. `check` runs formatting, lint, mypy, the tests, the package build and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting.
+
+## The contract
+
+The encoding of ops, the identifiers and the rules that derive state form a contract that does not depend on the implementation language. A change to it needs a decision about the contract version, matching documentation and updated conformance tests.
+
+The kernel is written as pure functions over plain data. Input and output, the clock and randomness are passed in through ports. Values that cross the boundary of the kernel must be expressible as canonical JSON.
+
+## Code
+
+- Names state intent. Use one word per concept.
+- A function does one thing at one level of abstraction. Keep arguments few; do not switch behaviour with a boolean argument. Separate functions that change state from functions that return a value.
+- Report failure with an exception that says what failed and for which input. Do not return `None` to signal failure.
+- Explain responsibilities, inputs, outputs, failure conditions and constraints in docstrings. Use comments for reasons, not for restating the code.
+- Add type hints everywhere. Put meaningful blank lines between input validation, computation and state changes. In multiline calls, put one argument per line with a trailing comma; keep simple short calls compact.
+- Do not suppress a check globally to hide a failure.
+
+## Tests
+
+- Fixes need a test that fails before the fix, preferably against an independent oracle such as a hand-built log with a known answer.
+- Test behaviour and the contract, not a copy of the implementation. Cover the relevant boundaries.
+- Tests are fast, independent and repeatable. No check downloads a model or a dataset.
+
+## Commits
+
+- One meaningful change per commit, with the code, tests and documentation it needs.
+- Subjects start with a type prefix such as `feat:`, `fix:`, `docs:`, `test:` or `chore:`, followed by a lowercase summary in English. Add a scope where it helps, as in `feat(contract):`.
+
+## Public content and secret scanning
+
+Public documents are written in English. Public files must be sufficient without local notes and must not contain personal paths, private links, tokens or keys.
+
+`mise run secrets` runs the pinned Betterleaks over the tracked files and all locally available Git refs. Provider validation is disabled; findings and scanner errors fail the task. Redacted reports stay in the ignored `build/security/`. Pattern detection does not guarantee that no secret exists.
