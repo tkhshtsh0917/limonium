@@ -10,7 +10,7 @@
 | Tools | mise pins uv and Betterleaks in `mise.toml` |
 | Dependencies | The kernel uses the standard library only. Developer tools use the `dev` group in `pyproject.toml` |
 | Reproducibility | `uv.lock` pins the development and CI environment |
-| Quality | Ruff formatting and lint, mypy, pytest, package build, Betterleaks |
+| Quality | Ruff formatting and lint, mypy, pytest, package build, Betterleaks; the Git hooks run the same tools on each commit |
 | Documentation | README and this file, in English |
 | Distribution | Source repository only. No package publishing job is configured |
 | License | Apache-2.0; LICENSE and NOTICE are included in the wheel and the sdist |
@@ -28,7 +28,7 @@ mise run setup
 mise run check
 ```
 
-`setup` installs the locked dependencies. `check` runs formatting, lint, mypy, the tests, the package build and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting.
+`setup` installs the locked dependencies and the Git hooks. `check` runs formatting, lint, mypy, the tests, the package build and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting.
 
 The main CI job runs the same setup and check tasks. A compatibility job runs the tests on the oldest supported Python and on a newer one. Actions are pinned to commit SHAs; update the SHA and the version comment together. Changes that touch only Markdown files do not start CI, and a newer push to the same ref cancels the run in progress.
 

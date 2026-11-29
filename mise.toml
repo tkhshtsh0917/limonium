@@ -4,8 +4,11 @@ uv = "0.13.6"
 betterleaks = "1.10.1"
 
 [tasks.setup]
-description = "Install the locked development environment"
-run = "uv sync --locked --group dev"
+description = "Install the locked development environment and the Git hooks"
+run = [
+  "uv sync --locked --group dev",
+  "uv run --frozen --no-sync pre-commit install",
+]
 
 [tasks.format]
 run = "uv run --frozen --no-sync ruff format src tests scripts"
