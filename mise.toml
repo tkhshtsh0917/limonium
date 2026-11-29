@@ -26,7 +26,11 @@ run = "uv run --frozen --no-sync mypy"
 run = "uv run --frozen --no-sync pytest -q"
 
 [tasks.build]
-run = "uv run --frozen --no-sync python -m build --no-isolation"
+description = "Build the sdist and the wheel, and check that the sdist holds the tests and what they read"
+run = [
+  "uv run --frozen --no-sync python -m build --no-isolation",
+  "uv run --frozen --no-sync python scripts/check_sdist.py",
+]
 
 [tasks.update-conformance]
 description = "Rewrite the generated conformance data after a deliberate change of the contract"
