@@ -8,7 +8,7 @@
 | Target environments | One process. Developed on macOS (arm64); CI runs on Linux |
 | Python | Development version in `.python-version`; supported minimum in `pyproject.toml` |
 | Tools | mise pins uv and Betterleaks in `mise.toml` |
-| Dependencies | The kernel uses the standard library only. Developer tools use the `dev` group in `pyproject.toml` |
+| Dependencies | The kernel uses the standard library only. Counting tokens with a model's own tokenizer needs the optional extra `tokenizers`. Developer tools use the `dev` group in `pyproject.toml` |
 | Reproducibility | `uv.lock` pins the development and CI environment |
 | Quality | Ruff formatting and lint, mypy, pytest, package build, Betterleaks; the Git hooks run the same tools on each commit |
 | Documentation | README and this file, in English |
