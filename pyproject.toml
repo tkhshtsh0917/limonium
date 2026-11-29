@@ -13,6 +13,10 @@ requires-python = ">=3.11"
 # The kernel uses the standard library only.
 dependencies = []
 
+[project.optional-dependencies]
+# Counting tokens with a model's own tokenizer (limonium.counters).
+tokenizers = ["tokenizers>=0.21,<1"]
+
 [project.urls]
 Repository = "https://github.com/tkhshtsh0917/limonium"
 
@@ -25,6 +29,7 @@ dev = [
   "pre-commit>=4",
   "build>=1,<2",
   "setuptools>=77.0.3",
+  "tokenizers>=0.21,<1",
 ]
 
 [tool.setuptools.packages.find]
