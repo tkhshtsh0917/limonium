@@ -16,7 +16,11 @@ class EpisodeError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class Completion:
-    """What a model returned for a context, and what producing it took."""
+    """What a model returned for a context, and what producing it took.
+
+    `text` is everything the model wrote, with any thinking it wrote out. `tokens_in` counts the
+    whole input, and `tokens_cached` the part of it that was read from a cache.
+    """
 
     text: str
     model: str

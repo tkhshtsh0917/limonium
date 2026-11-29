@@ -12,6 +12,12 @@ class Prices:
     uncached: int = 10
     output: int = 40
 
+    def cost_of_call(self, step: int, cached: int, uncached: int, produced: int) -> CallCost:
+        """Return the cost of a call from its tokens: read from the cache, new input, and produced."""
+        cost = cached + uncached * self.uncached + produced * self.output
+
+        return CallCost(step=step, cached_tokens=cached, uncached_tokens=uncached, output_tokens=produced, cost=cost)
+
 
 @dataclass(frozen=True, slots=True)
 class CallCost:

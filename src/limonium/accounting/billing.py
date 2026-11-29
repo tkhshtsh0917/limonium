@@ -1,4 +1,4 @@
-"""Computing the bill of a task from its log."""
+"""The bill of a task as its contexts imply it: what two contexts share from the start is read from a cache."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ from os.path import commonprefix
 from typing import cast
 
 from ..calls import is_policy_call
-from ..contract import Entry, OpType
+from ..contract import Entry
 from ..ports import BlobStore, TokenCounter
+from .counts import bill
 from .estimate import ByteEstimate
 from .prices import DEFAULT_PRICES, CallCost, Prices, Usage
 
@@ -20,6 +21,9 @@ def usage(
     counter: TokenCounter | None = None,
 ) -> Usage:
     """Return what the log ``entries`` shows was spent, reading contexts and outputs from ``blobs``.
+
+    The tokens of a call are counted here, not taken from what was reported: the part of a context
+    that it shares from the start with the context before it counts as read from a cache.
 
     Raises:
         BlobNotFound: if a context or an output that the log names is not in the store.
@@ -36,38 +40,15 @@ def usage(
             )
             previous = context
 
-    return Usage(
-        calls=tuple(calls),
-        searches=_count(entries, OpType.QUERY_ISSUED),
-        fetches=_count(entries, OpType.SOURCE_FETCHED),
-        rejections=_count(entries, OpType.PROPOSAL_REJECTED),
-        wall_ms=_total(entries, "wall_ms"),
-        reported_tokens_in=_total(entries, "tokens_in"),
-        reported_tokens_out=_total(entries, "tokens_out"),
-    )
+    return bill(entries, calls)
 
 
 def _call_cost(step: int, previous: str, context: str, output: str, prices: Prices, counter: TokenCounter) -> CallCost:
     cached = counter.count(commonprefix([previous, context]))
     uncached = max(counter.count(context) - cached, 0)
-    produced = counter.count(output)
 
-    return CallCost(
-        step=step,
-        cached_tokens=cached,
-        uncached_tokens=uncached,
-        output_tokens=produced,
-        cost=cached + uncached * prices.uncached + produced * prices.output,
-    )
+    return prices.cost_of_call(step, cached, uncached, counter.count(output))
 
 
 def _text(blobs: BlobStore, entry: Entry, field: str) -> str:
     return blobs.get(cast(str, entry.op.body[field])).decode("utf-8")
-
-
-def _count(entries: Sequence[Entry], op_type: OpType) -> int:
-    return sum(entry.op.type is op_type for entry in entries)
-
-
-def _total(entries: Sequence[Entry], field: str) -> int:
-    return sum(cast(int, entry.op.body[field]) for entry in entries if field in entry.op.body)
