@@ -92,7 +92,7 @@ def _criteria_are_well_formed(op: Op) -> None:
         raise OpValidationError(f"{op.type}: {error}") from error
 
 
-_RULES: dict[str, Callable[[Op], None]] = {
+RULES: dict[str, Callable[[Op], None]] = {
     "by_claims_only_when_answered": _by_claims_only_when_answered,
     "criteria_are_well_formed": _criteria_are_well_formed,
     "question_id_matches_text": _question_id_matches_text,

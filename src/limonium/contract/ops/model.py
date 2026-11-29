@@ -9,9 +9,9 @@ from ..canonical import CanonicalValue
 from ..hashing import digest_of
 from ..vocabulary import OpType, spec_of
 from .errors import OpValidationError
-from .fields import _is_integer
-from .rules import _RULES
-from .validation import _check_body, _check_envelope_of_op, _frozen
+from .fields import is_integer
+from .rules import RULES
+from .validation import check_body, check_envelope_of_op, frozen_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,14 +36,14 @@ class Op:
     def __post_init__(self) -> None:
         spec = spec_of(self.type)
 
-        _check_envelope_of_op(self, spec)
-        _check_body(self, spec)
+        check_envelope_of_op(self, spec)
+        check_body(self, spec)
 
-        object.__setattr__(self, "body", _frozen(self.body))
+        object.__setattr__(self, "body", frozen_value(self.body))
         object.__setattr__(self, "cause", tuple(self.cause))
 
         for rule in spec.rules:
-            _RULES[rule](self)
+            RULES[rule](self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,10 +63,10 @@ class Entry:
     op_id: str = field(init=False)
 
     def __post_init__(self) -> None:
-        if not _is_integer(self.seq) or self.seq < 1:
+        if not is_integer(self.seq) or self.seq < 1:
             raise OpValidationError(f"seq must be a positive integer, got {self.seq!r}")
 
-        if not _is_integer(self.at) or self.at < 0:
+        if not is_integer(self.at) or self.at < 0:
             raise OpValidationError(f"at must be a non-negative integer, got {self.at!r}")
 
         object.__setattr__(self, "op_id", op_id(self.op, self.seq))

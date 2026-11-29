@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ...contract import (
-    ClaimStatus,
-    State,
-    Verdict,
-)
+from ...contract import ClaimStatus, State, Verdict
 from .quotes import Quotes, choose_quotes
 from .scene import Scene, section
 from .setup import Setup

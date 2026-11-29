@@ -9,7 +9,7 @@ from ..canonical import CanonicalValue, canonical_bytes
 from ..version import CONTRACT_VERSION
 from ..vocabulary import OpType
 from .errors import OpValidationError
-from .fields import _is_integer, _is_list
+from .fields import is_integer, is_list
 from .model import Entry, Op
 
 _ENVELOPE_KEYS = frozenset({"v", "seq", "op_id", "task", "step", "type", "actor", "cause", "at", "body"})
@@ -41,7 +41,7 @@ def decode_entry(envelope: Mapping[str, object]) -> Entry:
     if set(envelope) != _ENVELOPE_KEYS:
         raise OpValidationError(f"an envelope must have exactly the members {sorted(_ENVELOPE_KEYS)}")
 
-    if envelope["v"] != CONTRACT_VERSION or not _is_integer(envelope["v"]):
+    if envelope["v"] != CONTRACT_VERSION or not is_integer(envelope["v"]):
         raise OpValidationError(f"unsupported contract version {envelope['v']!r}")
 
     try:
@@ -103,7 +103,7 @@ def parse_entry_line(line: bytes) -> Entry:
 
 
 def _cause_of(value: object) -> tuple[str, ...]:
-    if not _is_list(value):
+    if not is_list(value):
         raise OpValidationError(f"cause must be a list, got {value!r}")
 
     return tuple(value)  # type: ignore[arg-type]

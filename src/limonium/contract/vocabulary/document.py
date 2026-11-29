@@ -6,9 +6,9 @@ from ..canonical import CanonicalValue
 from ..version import CONTRACT_VERSION
 from .choices import OpType
 from .spec import Field, OpSpec
-from .table import _SPECS
+from .table import SPECS
 
-_SPEC_BY_TYPE = {spec.type: spec for spec in _SPECS}
+_SPEC_BY_TYPE = {spec.type: spec for spec in SPECS}
 
 
 def spec_of(op_type: OpType) -> OpSpec:
@@ -20,7 +20,7 @@ def vocabulary_document() -> CanonicalValue:
     """Render the whole vocabulary as a canonical value, for other implementations and for audits."""
     return {
         "contract": CONTRACT_VERSION,
-        "ops": {spec.type.value: _spec_document(spec) for spec in _SPECS},
+        "ops": {spec.type.value: _spec_document(spec) for spec in SPECS},
     }
 
 

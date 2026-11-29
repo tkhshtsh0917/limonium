@@ -4,28 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..contract import (
-    QuestionStatus,
-    State,
-    Verdict,
-    citable_claims,
-    live_links,
-    question_standings,
-)
+from ..contract import QuestionStatus, State, Verdict, citable_claims, live_links, question_standings
 
 # What a step forward is worth. Provisional: not measured.
 _PER_QUOTE = 1
-
-
 _PER_CITABLE_CLAIM = 2
-
-
 _PER_ANSWERED_QUESTION = 4
 
-
 _DECIDED = (Verdict.ENTAILS, Verdict.CONTRADICTS)
-
-
 _PENDING = (QuestionStatus.OPEN, QuestionStatus.UNSETTLED)
 
 
@@ -61,7 +47,7 @@ def _worth(state: State, claims: Sequence[str], answered: Sequence[str]) -> int:
     return _PER_QUOTE * quotes + _PER_CITABLE_CLAIM * len(citable) + _PER_ANSWERED_QUESTION * len(answered)
 
 
-def _pending(state: State) -> list[str]:
+def pending_questions(state: State) -> list[str]:
     """Return the questions still to be settled, in the order they were opened."""
     standings = question_standings(state)
 

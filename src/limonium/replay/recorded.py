@@ -11,10 +11,10 @@ from ..contract import Entry, OpType, QuoteLimits, criteria_from
 from ..episode import HARNESS, NO_SUCH_TOOL, Completion, Harness
 from ..kernel import TaskSpec
 from ..ports import BlobStore, Exhaustion, Fetched, Renderer
-from .tools import _RecordedFetch, _RecordedSearch
+from .tools import RecordedFetch, RecordedSearch
 
 
-def _spec(entries: Sequence[Entry], blobs: BlobStore) -> TaskSpec:
+def recorded_spec(entries: Sequence[Entry], blobs: BlobStore) -> TaskSpec:
     """Return what the task of ``entries`` was opened with."""
     opened = entries[0].op
     config = json.loads(blobs.get(cast(str, opened.body["config_hash"])))
@@ -35,7 +35,7 @@ def _spec(entries: Sequence[Entry], blobs: BlobStore) -> TaskSpec:
     )
 
 
-def _harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer, exhaustion: Exhaustion) -> Harness:
+def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer, exhaustion: Exhaustion) -> Harness:
     """Return a harness with the limits of the recorded one, whose tools return what the log holds."""
     limits = json.loads(blobs.get(cast(str, entries[0].op.body["config_hash"])))["settings"][HARNESS]
     searches: dict[str, deque[list[Fetched]]] = defaultdict(deque)
@@ -61,9 +61,9 @@ def _harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer, exh
             had_fetch = False
 
     return Harness(
-        search=_RecordedSearch(search_tool, searches),
+        search=RecordedSearch(search_tool, searches),
         renderer=renderer,
-        fetch=_RecordedFetch(opened) if had_fetch else None,
+        fetch=RecordedFetch(opened) if had_fetch else None,
         max_steps=limits["max_steps"],
         context_tokens=limits["context_tokens"],
         max_vetoes=limits["max_vetoes"],
@@ -85,7 +85,7 @@ def _fetched(entry: Entry, blobs: BlobStore) -> Fetched:
     )
 
 
-def _completion(body: object, blobs: BlobStore) -> Completion:
+def recorded_completion(body: object, blobs: BlobStore) -> Completion:
     call = cast("dict[str, object]", body)
 
     return Completion(

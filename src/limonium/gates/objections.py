@@ -4,23 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
-from ..contract import (
-    ClaimStatus,
-    State,
-    claim_standings,
-)
-from .progress import _pending
+from ..contract import ClaimStatus, State, claim_standings
+from .progress import pending_questions
 
 # Why a request to stop is turned down.
 UNKNOWN_REFERENCE = "unknown_reference"
-
-
 CITED_NOT_CITABLE = "cited_not_citable"
-
-
 REQUIRED_OPEN = "required_open"
-
-
 CONFLICT_BLOCKING = "conflict_blocking"
 
 
@@ -33,7 +23,7 @@ def objections(state: State, cited: Collection[str], exhausted: Collection[str])
     """
     required = [
         question_id
-        for question_id in _pending(state)
+        for question_id in pending_questions(state)
         if state.questions[question_id].step == 0
         and state.questions[question_id].parent is not None
         and question_id not in exhausted

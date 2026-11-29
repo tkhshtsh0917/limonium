@@ -8,7 +8,7 @@ from typing import TypeVar
 from ..ids import Span
 from ..normalize import WHITE_SPACE, norm_v1
 from ..vocabulary import Match
-from .folded import _folded_view, _Text
+from .folded import Text, folded_view
 from .quote import DEFAULT_QUOTE_LIMITS, Anchor, QuoteLimits, QuoteRejected, QuoteRejection
 
 _Searchable = TypeVar("_Searchable", str, bytes)
@@ -36,7 +36,7 @@ def anchor_quote(
     if len(pattern) > limits.max_characters:
         raise QuoteRejected(QuoteRejection.TOO_LONG, f"a quote may have at most {limits.max_characters} characters")
 
-    decoded = [_Text(blob, data, data.decode("utf-8")) for blob, data in texts]
+    decoded = [Text(blob, data, data.decode("utf-8")) for blob, data in texts]
     exact = _exact_candidates(quote.strip(WHITE_SPACE), decoded)
 
     if exact:
@@ -50,18 +50,18 @@ def anchor_quote(
     raise QuoteRejected(QuoteRejection.NOT_FOUND, f"the quote occurs in none of the {len(decoded)} texts")
 
 
-def _exact_candidates(quote: str, texts: Sequence[_Text]) -> list[Span]:
+def _exact_candidates(quote: str, texts: Sequence[Text]) -> list[Span]:
     # A lone surrogate has no place in UTF-8 text; encoded this way it simply matches nothing.
     needle = quote.encode("utf-8", "surrogatepass")
 
     return [Span(text.blob, start, start + len(needle)) for text in texts for start in _occurrences(text.data, needle)]
 
 
-def _normalized_candidates(pattern: str, texts: Sequence[_Text]) -> list[Span]:
+def _normalized_candidates(pattern: str, texts: Sequence[Text]) -> list[Span]:
     spans = []
 
     for text in texts:
-        view = _folded_view(text.characters)
+        view = folded_view(text.characters)
 
         for start in _occurrences(view.characters, pattern):
             last = start + len(pattern) - 1

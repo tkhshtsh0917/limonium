@@ -11,7 +11,7 @@ from ..ports import BlobStore
 from .terms import Labels
 
 
-def _standing(state: State, labels: Labels) -> dict[str, int]:
+def standing_quantities(state: State, labels: Labels) -> dict[str, int]:
     """Return the quantities that a step is rewarded for moving: they are counted before and after it."""
     return {"progress": progress(state), "evidence": len(_quoted_evidence(state, labels.evidence))}
 
@@ -38,7 +38,7 @@ def _serving(state: State, text_blob: str) -> set[str]:
     }
 
 
-def _counted(state: State, entry: Entry, blobs: BlobStore, labels: Labels) -> dict[str, int]:
+def counted_quantities(state: State, entry: Entry, blobs: BlobStore, labels: Labels) -> dict[str, int]:
     """Return what ``entry`` adds to the counts of its step, given the state just before it."""
     op = entry.op
 

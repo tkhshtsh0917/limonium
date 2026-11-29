@@ -10,17 +10,17 @@ from ..canonical import CanonicalEncodingError, CanonicalValue
 from ..vocabulary import OpSpec
 from .actors import actor_kind
 from .errors import OpValidationError
-from .fields import _CHECKS, _is_integer, _is_list, _require_increasing_digests
+from .fields import FIELD_CHECKS, is_integer, is_list, require_increasing_digests
 
 if TYPE_CHECKING:
     from .model import Op
 
 
-def _check_envelope_of_op(op: Op, spec: OpSpec) -> None:
+def check_envelope_of_op(op: Op, spec: OpSpec) -> None:
     if not isinstance(op.task, str) or not op.task:
         raise OpValidationError(f"{op.type}: task must be a non-empty string, got {op.task!r}")
 
-    if not _is_integer(op.step) or op.step < 0:
+    if not is_integer(op.step) or op.step < 0:
         raise OpValidationError(f"{op.type}: step must be a non-negative integer, got {op.step!r}")
 
     if not isinstance(op.actor, str):
@@ -31,12 +31,12 @@ def _check_envelope_of_op(op: Op, spec: OpSpec) -> None:
         raise OpValidationError(f"{op.type}: the actor {op.actor!r} may not state this op; allowed: {allowed}")
 
     try:
-        _require_increasing_digests(op.cause)
+        require_increasing_digests(op.cause)
     except ValueError as error:
         raise OpValidationError(f"{op.type}: cause: {error}") from error
 
 
-def _check_body(op: Op, spec: OpSpec) -> None:
+def check_body(op: Op, spec: OpSpec) -> None:
     body = op.body
 
     if not isinstance(body, Mapping) or not all(isinstance(name, str) for name in body):
@@ -55,17 +55,17 @@ def _check_body(op: Op, spec: OpSpec) -> None:
             continue
 
         try:
-            _CHECKS[spec_field.kind](body[spec_field.name], spec_field)
+            FIELD_CHECKS[spec_field.kind](body[spec_field.name], spec_field)
         except (ValueError, CanonicalEncodingError) as error:
             raise OpValidationError(f"{op.type}: field {spec_field.name!r}: {error}") from error
 
 
-def _frozen(value: object) -> CanonicalValue:
+def frozen_value(value: object) -> CanonicalValue:
     """Copy a canonical value into a form that cannot be changed through the op."""
     if isinstance(value, Mapping):
-        return MappingProxyType({name: _frozen(item) for name, item in value.items()})
+        return MappingProxyType({name: frozen_value(item) for name, item in value.items()})
 
-    if _is_list(value):
-        return tuple(_frozen(item) for item in value)  # type: ignore[attr-defined]
+    if is_list(value):
+        return tuple(frozen_value(item) for item in value)  # type: ignore[attr-defined]
 
     return value  # type: ignore[return-value]

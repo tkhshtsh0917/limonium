@@ -6,13 +6,10 @@ from collections.abc import Iterable
 
 from ..criteria import criteria_from
 from ..ops import Entry, Op, op_id
-from ..state import (
-    Opening,
-    State,
-)
+from ..state import Opening, State
 from ..vocabulary import OpType, spec_of
-from .access import _count, _text
-from .dispatch import _CHECKS, _RECORDS
+from .access import count_of, text_of
+from .dispatch import CHECKS, RECORDS
 from .violations import LogInvariantError, Violation
 
 
@@ -49,9 +46,9 @@ def begin(entry: Entry) -> State:
         )
 
     opening = Opening(
-        question_text=_text(op, "question_text"),
-        config_hash=_text(op, "config_hash"),
-        seed=_count(op, "seed"),
+        question_text=text_of(op, "question_text"),
+        config_hash=text_of(op, "config_hash"),
+        seed=count_of(op, "seed"),
         criteria=criteria_from(op.body["criteria"]),
         versions=op.body["versions"],
         parent=op.body.get("parent"),
@@ -71,7 +68,7 @@ def advance(state: State, entry: Entry) -> None:
 
     check(state, entry.op)
 
-    record = _RECORDS.get(entry.op.type)
+    record = RECORDS.get(entry.op.type)
 
     if record is not None:
         record(state, entry)
@@ -104,7 +101,7 @@ def check(state: State, op: Op) -> None:
     if has_fact(state, op):
         raise LogInvariantError(Violation.DUPLICATE_FACT, f"this {op.type} is already recorded")
 
-    check_op = _CHECKS.get(op.type)
+    check_op = CHECKS.get(op.type)
 
     if check_op is not None:
         check_op(state, op)

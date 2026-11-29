@@ -10,7 +10,7 @@ from ..normalize import WHITE_SPACE, fold_v1
 
 
 @dataclass(frozen=True, slots=True)
-class _Text:
+class Text:
     blob: str
     data: bytes
     characters: str
@@ -20,7 +20,7 @@ class _Text:
 
 
 @dataclass(frozen=True, slots=True)
-class _FoldedView:
+class FoldedView:
     """The folded characters of a text, each with the range of original characters it stands for."""
 
     characters: str
@@ -30,7 +30,7 @@ class _FoldedView:
     ends_unit: tuple[bool, ...]
 
 
-def _folded_view(text: str) -> _FoldedView:
+def folded_view(text: str) -> FoldedView:
     characters: list[str] = []
     origin_start: list[int] = []
     origin_end: list[int] = []
@@ -57,9 +57,7 @@ def _folded_view(text: str) -> _FoldedView:
             starts_unit.append(position == 0)
             ends_unit.append(ends)
 
-    return _FoldedView(
-        "".join(characters), tuple(origin_start), tuple(origin_end), tuple(starts_unit), tuple(ends_unit)
-    )
+    return FoldedView("".join(characters), tuple(origin_start), tuple(origin_end), tuple(starts_unit), tuple(ends_unit))
 
 
 def _units(text: str) -> Iterator[tuple[int, int]]:

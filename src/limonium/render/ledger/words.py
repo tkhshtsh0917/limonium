@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from ...contract import (
-    ClaimStatus,
-    QuestionStatus,
-    Verdict,
-)
+from ...contract import ClaimStatus, QuestionStatus, Verdict
 
 OPEN_WORDS = {
     QuestionStatus.OPEN: "open",

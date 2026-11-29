@@ -5,46 +5,43 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ..ops import Entry, Op
-from ..state import (
-    Source,
-    State,
-)
-from .access import _text
+from ..state import Source, State
+from .access import text_of
 from .violations import LogInvariantError, Violation
 
 
-def _check_source_fetched(state: State, op: Op) -> None:
-    source = state.sources.get(_text(op, "url"))
+def check_source_fetched(state: State, op: Op) -> None:
+    source = state.sources.get(text_of(op, "url"))
 
-    if source is not None and source.site != _text(op, "site"):
-        raise LogInvariantError(Violation.SITE_CHANGED, f"{_text(op, 'url')} belongs to the site {source.site!r}")
+    if source is not None and source.site != text_of(op, "site"):
+        raise LogInvariantError(Violation.SITE_CHANGED, f"{text_of(op, 'url')} belongs to the site {source.site!r}")
 
 
-def _record_source_fetched(state: State, entry: Entry) -> None:
-    url, raw_blob = _text(entry.op, "url"), _text(entry.op, "raw_blob")
+def record_source_fetched(state: State, entry: Entry) -> None:
+    url, raw_blob = text_of(entry.op, "url"), text_of(entry.op, "raw_blob")
     urls = state.raws.get(raw_blob, ())
 
-    state.sources.setdefault(url, Source(site=_text(entry.op, "site")))
+    state.sources.setdefault(url, Source(site=text_of(entry.op, "site")))
 
     if url not in urls:
         state.raws[raw_blob] = (*urls, url)
 
 
-def _check_text_extracted(state: State, op: Op) -> None:
-    if _text(op, "raw_blob") not in state.raws:
-        raise LogInvariantError(Violation.UNKNOWN_BLOB, f"the raw blob {_text(op, 'raw_blob')} was not fetched")
+def check_text_extracted(state: State, op: Op) -> None:
+    if text_of(op, "raw_blob") not in state.raws:
+        raise LogInvariantError(Violation.UNKNOWN_BLOB, f"the raw blob {text_of(op, 'raw_blob')} was not fetched")
 
 
-def _record_text_extracted(state: State, entry: Entry) -> None:
-    raw_blob, text_blob = _text(entry.op, "raw_blob"), _text(entry.op, "text_blob")
+def record_text_extracted(state: State, entry: Entry) -> None:
+    raw_blob, text_blob = text_of(entry.op, "raw_blob"), text_of(entry.op, "text_blob")
     raw_blobs = state.texts.get(text_blob, ())
 
     if raw_blob not in raw_blobs:
         state.texts[text_blob] = (*raw_blobs, raw_blob)
 
 
-def _check_source_invalidated(state: State, op: Op) -> None:
-    url, old, new = _text(op, "url"), _text(op, "old_raw_blob"), _text(op, "new_raw_blob")
+def check_source_invalidated(state: State, op: Op) -> None:
+    url, old, new = text_of(op, "url"), text_of(op, "old_raw_blob"), text_of(op, "new_raw_blob")
     source = state.sources.get(url)
 
     if source is None:
@@ -57,8 +54,8 @@ def _check_source_invalidated(state: State, op: Op) -> None:
         raise LogInvariantError(Violation.SOURCE_NOT_LIVE, f"{url} does not serve the raw blob {old}")
 
 
-def _record_source_invalidated(state: State, entry: Entry) -> None:
-    url, old, new = (_text(entry.op, name) for name in ("url", "old_raw_blob", "new_raw_blob"))
+def record_source_invalidated(state: State, entry: Entry) -> None:
+    url, old, new = (text_of(entry.op, name) for name in ("url", "old_raw_blob", "new_raw_blob"))
     source = state.sources[url]
     dead = (set(source.dead) | {old}) - {new}
 

@@ -18,7 +18,7 @@ def equation_stands(state: State, a: str, b: str) -> bool:
     )
 
 
-def _pools(state: State) -> dict[str, tuple[str, ...]]:
+def claim_pools(state: State) -> dict[str, tuple[str, ...]]:
     """Map every claim to the claims whose evidence counts for it: itself and its standing equals.
 
     Claims found to be the same, at a tier that counts, share their evidence, and so do the equals of

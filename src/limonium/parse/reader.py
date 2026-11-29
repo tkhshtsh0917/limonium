@@ -22,37 +22,19 @@ from .proposals import (
 
 PARSER = "tags@1"
 
-
 _TAGS = "note|question|close|retract|hypothesis|dead_end|search|open|answer"
-
-
 _THINKING = re.compile(r"<think>.*?</think\s*>", re.DOTALL)
-
-
 _ELEMENT = re.compile(
     rf"<(?P<tag>{_TAGS})(?P<attributes>(?:\s+\w+=\"[^\"]*\")*)\s*(?:/>|>(?P<content>.*?)</(?P=tag)\s*>)",
     re.DOTALL,
 )
-
-
 _ATTRIBUTE = re.compile(r"(\w+)=\"([^\"]*)\"")
-
-
 _QUOTE = re.compile(r"<(?P<polarity>support|refute)>(?P<quote>.*?)</(?P=polarity)\s*>", re.DOTALL)
-
-
 _STRAY = re.compile(rf"</?(?:{_TAGS}|support|refute)\b[^>]*>?")
-
-
 _FRAGMENT_LENGTH = 80
 
-
 MALFORMED = "malformed_element"
-
-
 MISSING_ATTRIBUTE = "missing_attribute"
-
-
 EMPTY = "empty_element"
 
 
@@ -126,6 +108,4 @@ def _read_note(content: str, attributes: dict[str, str], fragment: str) -> Propo
 
 
 _NEEDS_ATTRIBUTE = {"close": "question", "retract": "claim", "dead_end": "question"}
-
-
 _NEEDS_CONTENT = frozenset({"question", "retract", "hypothesis", "dead_end", "search", "open", "answer"})

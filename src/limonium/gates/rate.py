@@ -7,14 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..accounting import DEFAULT_PRICES, ByteEstimate, Prices, usage
-from ..contract import (
-    Entry,
-    OpType,
-    advance,
-    begin,
-)
+from ..contract import Entry, OpType, advance, begin
 from ..ports import TaskView, TokenCounter
-from .progress import _pending, progress, question_progress
+from .progress import pending_questions, progress, question_progress
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +52,7 @@ class RateDetection:
         bar = progress(state) * (self._late_factor if 2 * taken > max_steps else 1)
         flagged = set()
 
-        for question in _pending(state):
+        for question in pending_questions(state):
             last = searches[question][-self._window :]
 
             if len(last) < self._window:

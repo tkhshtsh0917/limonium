@@ -4,11 +4,7 @@ from __future__ import annotations
 
 import json
 
-from ..contract import (
-    CanonicalValue,
-    QuoteLimits,
-    State,
-)
+from ..contract import CanonicalValue, QuoteLimits, State
 from ..ports import BlobStore
 from .spec import TaskSpec
 

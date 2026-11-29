@@ -5,14 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ...contract import (
-    ClaimStanding,
-    LiveLink,
-    QuestionStanding,
-    State,
-    claim_standings,
-    question_standings,
-)
+from ...contract import ClaimStanding, LiveLink, QuestionStanding, State, claim_standings, question_standings
 from ...ports import TaskView
 from ...symbols import Symbols
 from .words import CLOSED_WORDS, OPEN_WORDS

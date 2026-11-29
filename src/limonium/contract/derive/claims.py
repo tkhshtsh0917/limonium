@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from ..criteria import ANCHOR_TIER, JUDGE_TIERS, Criteria
 from ..state import State
 from ..vocabulary import Verdict
-from .live import _Evidence, _live_evidence
-from .pools import _pools
+from .live import Evidence, live_evidence
+from .pools import claim_pools
 from .standing import ClaimStanding, ClaimStatus
 
 
@@ -27,8 +27,8 @@ _TIERS_FROM_THE_TOP = sorted((ANCHOR_TIER, *JUDGE_TIERS), reverse=True)
 def claim_standings(state: State) -> dict[str, ClaimStanding]:
     """Return the standing of every claim of ``state`` under the task's criteria."""
     criteria = state.opening.criteria
-    evidence = {claim_id: _live_evidence(state, claim) for claim_id, claim in state.claims.items()}
-    pools = _pools(state)
+    evidence = {claim_id: live_evidence(state, claim) for claim_id, claim in state.claims.items()}
+    pools = claim_pools(state)
     standings = {}
 
     for claim_id, claim in state.claims.items():
@@ -53,7 +53,7 @@ def citable_claims(state: State) -> frozenset[str]:
     return frozenset(claim_id for claim_id in standings if standings[claim_id].status is ClaimStatus.SUPPORTED)
 
 
-def _standing_of_evidence(evidence: Sequence[_Evidence], ruling: _Ruling | None, criteria: Criteria) -> ClaimStanding:
+def _standing_of_evidence(evidence: Sequence[Evidence], ruling: _Ruling | None, criteria: Criteria) -> ClaimStanding:
     standing = _after_ruling(evidence, ruling)
     decided = [item for item in standing if item.tier >= criteria.required_tier]
     pending = [item for item in standing if item.tier < criteria.required_tier]
@@ -78,7 +78,7 @@ def _standing_of_evidence(evidence: Sequence[_Evidence], ruling: _Ruling | None,
     return ClaimStanding(ClaimStatus.NOTED)
 
 
-def _after_ruling(evidence: Sequence[_Evidence], ruling: _Ruling | None) -> Sequence[_Evidence]:
+def _after_ruling(evidence: Sequence[Evidence], ruling: _Ruling | None) -> Sequence[Evidence]:
     """Drop the evidence a ruling overruled: what was decided before it, on the side that lost."""
     if ruling is None:
         return evidence
@@ -88,7 +88,7 @@ def _after_ruling(evidence: Sequence[_Evidence], ruling: _Ruling | None) -> Sequ
     return [item for item in evidence if item.verdict != overruled or item.decided_at > ruling.seq]
 
 
-def _sufficient_tier(support: Sequence[_Evidence], criteria: Criteria) -> int | None:
+def _sufficient_tier(support: Sequence[Evidence], criteria: Criteria) -> int | None:
     """Return the highest tier at which ``support`` alone comes from enough sites, if any."""
     for tier in _TIERS_FROM_THE_TOP:
         if tier < criteria.required_tier:
@@ -100,7 +100,7 @@ def _sufficient_tier(support: Sequence[_Evidence], criteria: Criteria) -> int | 
     return None
 
 
-def _any(evidence: Iterable[_Evidence], verdict: Verdict) -> bool:
+def _any(evidence: Iterable[Evidence], verdict: Verdict) -> bool:
     return any(item.verdict == verdict for item in evidence)
 
 

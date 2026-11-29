@@ -10,7 +10,7 @@ from itertools import groupby
 from ..accounting import DEFAULT_PRICES, Prices, usage
 from ..contract import Entry, advance, begin
 from ..ports import BlobStore, TokenCounter
-from .quantities import _counted, _standing
+from .quantities import counted_quantities, standing_quantities
 from .terms import DEFAULT_WEIGHTS, NO_LABELS, Labels, StepReward, Weights
 
 
@@ -33,15 +33,15 @@ def rewards(
     earned = []
 
     for step, during in groupby(entries[1:], key=lambda entry: entry.op.step):
-        before = _standing(state, labels)
+        before = standing_quantities(state, labels)
         counts: Counter[str] = Counter()
 
         for entry in during:
-            counts.update(_counted(state, entry, blobs, labels))
+            counts.update(counted_quantities(state, entry, blobs, labels))
             advance(state, entry)
 
         if step in cost:
-            after = _standing(state, labels)
+            after = standing_quantities(state, labels)
             quantities = {
                 "outcome": counts["outcome"],
                 "evidence": after["evidence"] - before["evidence"],

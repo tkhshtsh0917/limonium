@@ -41,21 +41,12 @@ def _by(*kinds: ActorKind) -> frozenset[ActorKind]:
 
 
 _KERNEL = _by(ActorKind.KERNEL)
-
-
 _POLICY = _by(ActorKind.POLICY)
-
-
 _JUDGE = _by(ActorKind.JUDGE)
-
-
 _SCORE = Field("score", FieldKind.SCORE)
-
-
 _TIER = Field("tier", FieldKind.TIER)
 
-
-_SPECS = (
+SPECS = (
     # Evidence
     OpSpec(
         OpType.SOURCE_FETCHED,

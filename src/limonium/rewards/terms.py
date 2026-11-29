@@ -50,8 +50,6 @@ class StepReward:
 
 
 DEFAULT_WEIGHTS = Weights()
-
-
 NO_LABELS = Labels()
 
 

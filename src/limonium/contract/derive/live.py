@@ -19,7 +19,7 @@ class LiveLink:
 
 
 @dataclass(frozen=True, slots=True)
-class _Evidence:
+class Evidence:
     """What one live link does to its claim, at which tier, decided at which position, by which site."""
 
     verdict: str
@@ -83,7 +83,7 @@ def live_contents(state: State, url: str) -> tuple[str, ...]:
     return tuple(raw_blob for raw_blob, urls in state.raws.items() if url in urls and raw_blob not in source.dead)
 
 
-def _live_evidence(state: State, claim: Claim) -> list[_Evidence]:
+def live_evidence(state: State, claim: Claim) -> list[Evidence]:
     evidence = []
 
     for link in claim.links:
@@ -95,12 +95,12 @@ def _live_evidence(state: State, claim: Claim) -> list[_Evidence]:
     return evidence
 
 
-def _evidence_of(claim: Claim, link: Link, site: str) -> _Evidence:
+def _evidence_of(claim: Claim, link: Link, site: str) -> Evidence:
     judgments = [judgment for judgment in claim.judgments if judgment.span_id == link.span_id]
 
     if not judgments:
-        return _Evidence(_PROPOSED_VERDICT[Polarity(link.polarity)], ANCHOR_TIER, link.seq, site)
+        return Evidence(_PROPOSED_VERDICT[Polarity(link.polarity)], ANCHOR_TIER, link.seq, site)
 
     deciding = max(judgments, key=lambda judgment: (judgment.tier, judgment.seq))
 
-    return _Evidence(deciding.verdict, deciding.tier, deciding.seq, site)
+    return Evidence(deciding.verdict, deciding.tier, deciding.seq, site)

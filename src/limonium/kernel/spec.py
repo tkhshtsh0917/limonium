@@ -5,12 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from ..contract import (
-    DEFAULT_QUOTE_LIMITS,
-    CanonicalValue,
-    Criteria,
-    QuoteLimits,
-)
+from ..contract import DEFAULT_QUOTE_LIMITS, CanonicalValue, Criteria, QuoteLimits
 from ..extract import PlainText
 from ..ports import BlobStore, Clock, Extractor, Log
 

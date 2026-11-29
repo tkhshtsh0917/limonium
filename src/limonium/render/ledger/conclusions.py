@@ -5,14 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
-from ...contract import (
-    CanonicalValue,
-    Entry,
-    OpType,
-    QuestionStatus,
-    Verdict,
-    live_links,
-)
+from ...contract import CanonicalValue, Entry, OpType, QuestionStatus, Verdict, live_links
 from ..settled import Carried, settle
 from .scene import Scene, section
 from .setup import Setup

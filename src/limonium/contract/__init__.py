@@ -23,16 +23,7 @@ from .derive import (
 )
 from .fold import LogInvariantError, Violation, advance, begin, check, fold, has_fact
 from .hashing import digest_of, is_digest, sha256_hex
-from .ids import (
-    Span,
-    blob_id,
-    hypothesis_id,
-    keyed_claim_id,
-    query_id,
-    question_id,
-    span_id,
-    text_claim_id,
-)
+from .ids import Span, blob_id, hypothesis_id, keyed_claim_id, query_id, question_id, span_id, text_claim_id
 from .normalize import UNICODE_VERSION, WHITE_SPACE, fold_v1, norm_v1
 from .ops import (
     MAX_SCORE,

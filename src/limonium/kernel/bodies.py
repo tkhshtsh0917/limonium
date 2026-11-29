@@ -4,14 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ..contract import (
-    CONTRACT_VERSION,
-    UNICODE_VERSION,
-    Anchor,
-    CanonicalValue,
-    Polarity,
-    criteria_value,
-)
+from ..contract import CONTRACT_VERSION, UNICODE_VERSION, Anchor, CanonicalValue, Polarity, criteria_value
 from ..ports import Fetched
 from .spec import TaskSpec
 

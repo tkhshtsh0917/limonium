@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..ports import TaskView
-from .progress import _pending
+from .progress import pending_questions
 
 
 class NoDetection:
@@ -36,7 +36,7 @@ class WindowDetection:
 
         return frozenset(
             question
-            for question in _pending(view.state)
+            for question in pending_questions(view.state)
             if len(returned[question]) >= self._window
             and not any(n_new for _, n_new in sorted(returned[question])[-self._window :])
         )

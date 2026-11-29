@@ -7,10 +7,7 @@ from itertools import takewhile
 from typing import cast
 
 from ...calls import is_policy_call
-from ...contract import (
-    Entry,
-    OpType,
-)
+from ...contract import Entry, OpType
 from ..excerpt import excerpt, shares
 from ..history import document_text, step_lines, whole
 from .scene import Scene, section

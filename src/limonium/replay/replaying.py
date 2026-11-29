@@ -12,7 +12,7 @@ from ..extract import PlainText
 from ..kernel import Ports
 from ..memory import MemoryLog
 from ..ports import BlobStore, Exhaustion, Extractor, Renderer
-from .recorded import _completion, _harness, _spec
+from .recorded import recorded_completion, recorded_harness, recorded_spec
 from .tools import ReplayError
 
 
@@ -33,14 +33,14 @@ def replay(
         BlobNotFound: if an output or a document that the log names is not in ``blobs``.
     """
     ports = Ports(log=MemoryLog(), blobs=blobs, clock=ManualClock(), extractor=extractor or PlainText())
-    episode = Episode.open(_spec(entries, blobs), ports, _harness(entries, blobs, renderer, exhaustion))
+    episode = Episode.open(recorded_spec(entries, blobs), ports, recorded_harness(entries, blobs, renderer, exhaustion))
     calls = [entry.op for entry in entries if is_policy_call(entry)]
     views = [entry.op for entry in entries if entry.op.type is OpType.VIEW_RENDERED]
 
     try:
         for call in calls:
             episode.context()
-            episode.step(_completion(call.body, blobs))
+            episode.step(recorded_completion(call.body, blobs))
 
         if len(views) > len(calls):
             episode.context()

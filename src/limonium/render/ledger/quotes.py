@@ -5,12 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ...contract import (
-    ClaimStatus,
-    LiveLink,
-    Verdict,
-    live_links,
-)
+from ...contract import ClaimStatus, LiveLink, Verdict, live_links
 from ..select import Candidate, greedy, ranked
 from .scene import Scene
 from .setup import Selection, Setup

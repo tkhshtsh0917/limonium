@@ -6,69 +6,64 @@ from dataclasses import replace
 
 from ..ids import span_id
 from ..ops import Entry, Op
-from ..state import (
-    Claim,
-    Hypothesis,
-    Link,
-    State,
-)
-from .access import _optional_text, _require_claims, _require_question, _span, _text
+from ..state import Claim, Hypothesis, Link, State
+from .access import optional_text_of, require_claims, require_question, span_of, text_of
 from .violations import LogInvariantError, Violation
 
 
-def _check_claim_noted(state: State, op: Op) -> None:
-    _require_question(state, _optional_text(op, "for_question"))
+def check_claim_noted(state: State, op: Op) -> None:
+    require_question(state, optional_text_of(op, "for_question"))
 
 
-def _record_claim_noted(state: State, entry: Entry) -> None:
+def record_claim_noted(state: State, entry: Entry) -> None:
     op = entry.op
 
-    state.claims[_text(op, "claim_id")] = Claim(
-        text=_text(op, "text"),
+    state.claims[text_of(op, "claim_id")] = Claim(
+        text=text_of(op, "text"),
         seq=entry.seq,
         key=op.body.get("key"),
-        for_question=_optional_text(op, "for_question"),
-        as_of=_optional_text(op, "as_of"),
+        for_question=optional_text_of(op, "for_question"),
+        as_of=optional_text_of(op, "as_of"),
     )
 
 
-def _check_link_anchored(state: State, op: Op) -> None:
-    claim_id = _text(op, "claim_id")
+def check_link_anchored(state: State, op: Op) -> None:
+    claim_id = text_of(op, "claim_id")
 
-    _require_claims(state, [claim_id])
+    require_claims(state, [claim_id])
 
     if state.claims[claim_id].retracted_at is not None:
         raise LogInvariantError(Violation.CLAIM_RETRACTED, f"the claim {claim_id} was retracted")
 
-    if _span(op).text_blob not in state.texts:
-        raise LogInvariantError(Violation.UNKNOWN_BLOB, f"the text blob {_span(op).text_blob} was not extracted")
+    if span_of(op).text_blob not in state.texts:
+        raise LogInvariantError(Violation.UNKNOWN_BLOB, f"the text blob {span_of(op).text_blob} was not extracted")
 
 
-def _record_link_anchored(state: State, entry: Entry) -> None:
+def record_link_anchored(state: State, entry: Entry) -> None:
     op = entry.op
-    claim_id = _text(op, "claim_id")
+    claim_id = text_of(op, "claim_id")
     claim = state.claims[claim_id]
-    span = _span(op)
+    span = span_of(op)
     link = Link(
-        span=span, span_id=span_id(span), polarity=_text(op, "polarity"), match=_text(op, "match"), seq=entry.seq
+        span=span, span_id=span_id(span), polarity=text_of(op, "polarity"), match=text_of(op, "match"), seq=entry.seq
     )
 
     state.claims[claim_id] = replace(claim, links=(*claim.links, link))
 
 
-def _record_hypothesis_noted(state: State, entry: Entry) -> None:
+def record_hypothesis_noted(state: State, entry: Entry) -> None:
     op = entry.op
 
-    state.hypotheses[_text(op, "hyp_id")] = Hypothesis(
-        text=_text(op, "text"), origin=_text(op, "origin"), seq=entry.seq
+    state.hypotheses[text_of(op, "hyp_id")] = Hypothesis(
+        text=text_of(op, "text"), origin=text_of(op, "origin"), seq=entry.seq
     )
 
 
-def _check_claim_retracted(state: State, op: Op) -> None:
-    _require_claims(state, [_text(op, "claim_id")])
+def check_claim_retracted(state: State, op: Op) -> None:
+    require_claims(state, [text_of(op, "claim_id")])
 
 
-def _record_claim_retracted(state: State, entry: Entry) -> None:
-    claim_id = _text(entry.op, "claim_id")
+def record_claim_retracted(state: State, entry: Entry) -> None:
+    claim_id = text_of(entry.op, "claim_id")
 
     state.claims[claim_id] = replace(state.claims[claim_id], retracted_at=entry.seq)

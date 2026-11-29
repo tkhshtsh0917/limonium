@@ -12,7 +12,7 @@ class ReplayError(ValueError):
     """A replay did not go the way the log says the task went."""
 
 
-class _RecordedSearch:
+class RecordedSearch:
     """A search tool that returns what the log says each search returned, in the order they were made."""
 
     def __init__(self, name: str, results: dict[str, deque[list[Fetched]]]) -> None:
@@ -26,7 +26,7 @@ class _RecordedSearch:
         return self._results[query].popleft()
 
 
-class _RecordedFetch:
+class RecordedFetch:
     """A fetch tool that returns what the log says each URL served, and nothing for a URL it does not name."""
 
     name = "replay@0"
