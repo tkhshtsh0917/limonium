@@ -47,6 +47,8 @@ The kernel is written as pure functions over plain data. Input and output, the c
 - Report failure with an exception that says what failed and for which input. Do not return `None` to signal failure.
 - Explain responsibilities, inputs, outputs, failure conditions and constraints in docstrings. Use comments for reasons, not for restating the code.
 - Add type hints everywhere. Put meaningful blank lines between input validation, computation and state changes. In multiline calls, put one argument per line with a trailing comma; keep simple short calls compact.
+- Keep a module to about a hundred lines and a function to about thirty. Split by what each part is responsible for, not by the count: a table, the list of what a package exports and test data may run longer, and so may a class whose methods belong together.
+- A leading underscore means private to the module. What the modules of a package share has no underscore and a docstring; the `__init__` of the package says what is public.
 - Do not suppress a check globally to hide a failure.
 
 ## Tests
@@ -54,6 +56,7 @@ The kernel is written as pure functions over plain data. Input and output, the c
 - Fixes need a test that fails before the fix, preferably against an independent oracle such as a hand-built log with a known answer.
 - Test behaviour and the contract, not a copy of the implementation. Cover the relevant boundaries.
 - Tests are fast, independent and repeatable. No check downloads a model or a dataset.
+- Tests follow the packages: a directory for each area, a module for each topic, and what the tests of an area share in a module next to them. Module names are unique across the directories.
 
 ## Commits
 
