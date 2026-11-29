@@ -10,7 +10,9 @@ from ..canonical import CanonicalEncodingError, CanonicalValue
 from ..vocabulary import OpSpec
 from .actors import actor_kind
 from .errors import OpValidationError
-from .fields import FIELD_CHECKS, is_integer, is_list, require_increasing_digests
+from .fields import FIELD_CHECKS
+from .lists import require_increasing_digests
+from .values import is_integer, is_list
 
 if TYPE_CHECKING:
     from .model import Op

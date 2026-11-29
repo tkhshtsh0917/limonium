@@ -9,9 +9,9 @@ from ..canonical import CanonicalValue
 from ..hashing import digest_of
 from ..vocabulary import OpType, spec_of
 from .errors import OpValidationError
-from .fields import is_integer
 from .rules import RULES
 from .validation import check_body, check_envelope_of_op, frozen_value
+from .values import is_integer
 
 
 @dataclass(frozen=True, slots=True)

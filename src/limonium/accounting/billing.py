@@ -1,80 +1,16 @@
-"""Accounting: what a task cost, computed from its log.
-
-Costs are never stored. Every op that spends something records what it spent, so the bill can be
-written out for any prefix of a log, and two ways of running a task can be compared at an equal
-budget.
-
-The cost of a model call follows what providers charge for. A context is compared with the context
-of the call before it: the part they share from the start is read from the cache, the rest is new
-input. A context that grows by appending is cheap; one that changes near its start is paid for in
-full. Tokens are counted with the task's own counter, so the bill does not depend on what a provider
-reports.
-"""
+"""Computing the bill of a task from its log."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from os.path import commonprefix
 from typing import cast
 
-from .calls import is_policy_call
-from .contract import Entry, OpType
-from .ports import BlobStore, TokenCounter
-
-
-class ByteEstimate:
-    """Counts a token for every four bytes of UTF-8, rounded up. Rough, cheap and the same everywhere."""
-
-    name = "bytes4@1"
-
-    def count(self, text: str) -> int:
-        """Return the estimated number of tokens in ``text``."""
-        return -(-len(text.encode("utf-8", errors="replace")) // 4)
-
-
-@dataclass(frozen=True, slots=True)
-class Prices:
-    """What a token costs, in units of reading one token from the cache."""
-
-    uncached: int = 10
-    output: int = 40
-
-
-@dataclass(frozen=True, slots=True)
-class CallCost:
-    """The cost of one call of the policy model."""
-
-    step: int
-    cached_tokens: int
-    uncached_tokens: int
-    output_tokens: int
-    cost: int
-
-
-@dataclass(frozen=True, slots=True)
-class Usage:
-    """What a log shows was spent.
-
-    `calls` holds the calls of the policy model in order. `wall_ms` adds up the durations that ops
-    measured. The `reported` counts are what the model's provider said, kept for reference only.
-    """
-
-    calls: tuple[CallCost, ...]
-    searches: int
-    fetches: int
-    rejections: int
-    wall_ms: int
-    reported_tokens_in: int
-    reported_tokens_out: int
-
-    @property
-    def cost(self) -> int:
-        """The cost of all calls together."""
-        return sum(call.cost for call in self.calls)
-
-
-DEFAULT_PRICES = Prices()
+from ..calls import is_policy_call
+from ..contract import Entry, OpType
+from ..ports import BlobStore, TokenCounter
+from .estimate import ByteEstimate
+from .prices import DEFAULT_PRICES, CallCost, Prices, Usage
 
 
 def usage(

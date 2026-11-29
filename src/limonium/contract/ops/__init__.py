@@ -5,10 +5,11 @@ is an op at a position in a task's log. One entry has exactly one byte form, a l
 """
 
 from .actors import actor_kind
+from .envelope import decode_entry, encode_entry
 from .errors import OpValidationError
-from .fields import MAX_SCORE
-from .lines import decode_entry, encode_entry, entry_line, parse_entry_line
+from .lines import entry_line, parse_entry_line
 from .model import Entry, Op, op_id
+from .values import MAX_SCORE
 
 __all__ = [
     "Entry",
