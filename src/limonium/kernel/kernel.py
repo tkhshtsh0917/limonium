@@ -1,23 +1,12 @@
-"""The kernel: the single writer of a task's log.
-
-Everything that changes a task goes through the kernel. It gives each op its position and its time,
-checks it against the invariants of the log, appends it and advances the state. Models and tools never
-write: what they state reaches the log only as an op the kernel has committed, and what a model
-proposes in breach of an invariant is recorded as rejected, not raised.
-"""
+"""The kernel itself: the one writer of a task's log."""
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 
-from .contract import (
-    CONTRACT_VERSION,
-    DEFAULT_QUOTE_LIMITS,
-    UNICODE_VERSION,
+from ..contract import (
     CanonicalValue,
-    Criteria,
     Entry,
     LogInvariantError,
     Op,
@@ -32,51 +21,17 @@ from .contract import (
     begin,
     canonical_bytes,
     check,
-    criteria_value,
     fold,
     has_fact,
     live_contents,
     live_site,
     state_hash,
 )
-from .extract import PlainText
-from .ports import BlobStore, Clock, Extractor, Fetched, Log
-
-KERNEL = "kernel"
-
-# Reason codes of rejections that no invariant of the log names.
-INVALID_OP = "invalid_op"
-# The kind of a rejected proposal that is a quote, not an op.
-QUOTE = "quote"
-
-
-@dataclass(frozen=True, slots=True)
-class Ports:
-    """Where a kernel keeps its log and blobs, how it tells the time, and how it extracts text."""
-
-    log: Log
-    blobs: BlobStore
-    clock: Clock
-    extractor: Extractor = field(default_factory=PlainText)
-
-
-@dataclass(frozen=True, slots=True)
-class TaskSpec:
-    """What a task is opened with.
-
-    `criteria` decides when a claim may be cited. `quote_limits` bounds the quotes that are anchored.
-    `settings` holds whatever else the caller wants on record; it is stored and never interpreted.
-    `parts` are questions an answer has to settle. The kernel does not open them: whoever carries
-    the task forward does, as parts of the task's question.
-    """
-
-    task: str
-    question_text: str
-    criteria: Criteria
-    seed: int = 42
-    quote_limits: QuoteLimits = DEFAULT_QUOTE_LIMITS
-    settings: Mapping[str, CanonicalValue] = field(default_factory=dict)
-    parts: Sequence[str] = ()
+from ..ports import BlobStore, Fetched
+from .bodies import fetched_body, link_body, opening_body
+from .config import config_value, quote_limits_of
+from .names import INVALID_OP, KERNEL, QUOTE
+from .spec import Ports, TaskSpec
 
 
 class Kernel:
@@ -99,19 +54,8 @@ class Kernel:
         ``components`` names the versions of whatever else shapes the task, such as a parser or a
         renderer; they are recorded next to the versions the kernel knows itself.
         """
-        config = {"quote_limits": _limits_value(spec.quote_limits), "settings": spec.settings}
-        body: dict[str, CanonicalValue] = {
-            "question_text": spec.question_text,
-            "config_hash": ports.blobs.put(canonical_bytes(config)),
-            "seed": spec.seed,
-            "criteria": criteria_value(spec.criteria),
-            "versions": {
-                **(components or {}),
-                "contract": CONTRACT_VERSION,
-                "unicode": UNICODE_VERSION,
-                "extractor": ports.extractor.name,
-            },
-        }
+        config_hash = ports.blobs.put(canonical_bytes(config_value(spec)))
+        body = opening_body(spec, config_hash, ports.extractor.name, components or {})
         op = Op(type=OpType.TASK_OPENED, task=spec.task, step=0, actor=KERNEL, body=body)
         entry = Entry(seq=1, at=ports.clock.now_ms(), op=op)
         state = begin(entry)
@@ -215,27 +159,15 @@ class Kernel:
         replaced = [blob for blob in live_contents(self._state, fetched.url) if blob != raw_blob and succeeded]
         fetched_at = self._ports.clock.now_ms() if fetched.fetched_at is None else fetched.fetched_at
 
-        self.record(
-            OpType.SOURCE_FETCHED,
-            f"tool:{fetched.tool}",
-            {
-                "url": fetched.url,
-                "site": fetched.site,
-                "raw_blob": raw_blob,
-                "http_status": fetched.http_status,
-                "fetched_at": fetched_at,
-                "wall_ms": fetched.wall_ms,
-            },
-        )
+        self.record(OpType.SOURCE_FETCHED, f"tool:{fetched.tool}", fetched_body(fetched, raw_blob, fetched_at))
 
         for old_blob in replaced:
             body = {"url": fetched.url, "old_raw_blob": old_blob, "new_raw_blob": raw_blob}
             self.record(OpType.SOURCE_INVALIDATED, KERNEL, body)
 
         text_blob = self._ports.blobs.put(extractor.extract(fetched.content))
-        self.record(
-            OpType.TEXT_EXTRACTED, KERNEL, {"raw_blob": raw_blob, "text_blob": text_blob, "extractor": extractor.name}
-        )
+        body = {"raw_blob": raw_blob, "text_blob": text_blob, "extractor": extractor.name}
+        self.record(OpType.TEXT_EXTRACTED, KERNEL, body)
 
         return text_blob
 
@@ -256,16 +188,7 @@ class Kernel:
             self.reject(QUOTE, error.reason.value, {"claim_id": claim_id, "polarity": polarity.value, "quote": quote})
             return
 
-        span = anchor.span
-        body: dict[str, CanonicalValue] = {
-            "claim_id": claim_id,
-            "span": {"text_blob": span.text_blob, "start": span.start, "end": span.end},
-            "polarity": polarity.value,
-            "match": anchor.match.value,
-            "n_candidates": anchor.n_candidates,
-        }
-
-        self.propose(OpType.LINK_ANCHORED, KERNEL, body)
+        self.propose(OpType.LINK_ANCHORED, KERNEL, link_body(claim_id, anchor, polarity))
 
     def checkpoint(self) -> None:
         """Record the hash of the current state, so a replay can be checked against it."""
@@ -278,18 +201,3 @@ class Kernel:
     def reject(self, kind: str, reason_code: str, detail: Mapping[str, CanonicalValue]) -> None:
         """Record that a proposal of ``kind`` was rejected, and why."""
         self.record(OpType.PROPOSAL_REJECTED, KERNEL, {"kind": kind, "reason_code": reason_code, "detail": detail})
-
-
-def quote_limits_of(state: State, blobs: BlobStore) -> QuoteLimits:
-    """Return the limits on quotes that the task of ``state`` was opened with.
-
-    Raises:
-        BlobNotFound: if the task's configuration is not in ``blobs``.
-    """
-    config = json.loads(blobs.get(state.opening.config_hash))
-
-    return QuoteLimits(**config["quote_limits"])
-
-
-def _limits_value(limits: QuoteLimits) -> dict[str, CanonicalValue]:
-    return {"min_characters": limits.min_characters, "max_characters": limits.max_characters}
