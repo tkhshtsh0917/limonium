@@ -1,0 +1,25 @@
+"""An episode: one task carried forward step by step.
+
+The episode stands between a model and the kernel. It renders the context, takes the model's output
+as text, reads the proposals in it, and passes each to the kernel, calling tools where a proposal asks
+for one. It never calls a model: whoever drives the episode does, so that a training loop keeps
+control of generation.
+
+Rewards are not returned from a step. They are computed from the log afterwards.
+"""
+
+from .episode import Episode
+from .harness import Completion, EpisodeError, Harness
+from .names import AFTER_ANSWER, HARNESS, NO_SUCH_TOOL, OUTPUT, SOURCE_NOT_FOUND
+
+__all__ = [
+    "AFTER_ANSWER",
+    "HARNESS",
+    "NO_SUCH_TOOL",
+    "OUTPUT",
+    "SOURCE_NOT_FOUND",
+    "Completion",
+    "Episode",
+    "EpisodeError",
+    "Harness",
+]

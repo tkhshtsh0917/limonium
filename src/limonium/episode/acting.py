@@ -1,0 +1,52 @@
+"""Carrying out what a model asks the tools for: a search, or a document to open."""
+
+from __future__ import annotations
+
+from ..contract import CanonicalValue, OpType, blob_id, query_id
+from ..kernel import KERNEL
+from ..parse import Open, Search
+from ..ports import SourceNotFound
+from .names import NO_SUCH_TOOL, SOURCE_NOT_FOUND
+from .turn import Rejected, Turn
+
+
+def search(proposal: Search, turn: Turn) -> None:
+    """Issue a search, record the documents it returns, and record what it returned."""
+    tool = turn.harness.search
+    query = query_id(tool.name, proposal.query)
+    body: dict[str, CanonicalValue] = {"query_id": query, "text": proposal.query, "tool": tool.name}
+
+    if proposal.question is not None:
+        body["for_question"] = turn.question(proposal.question)
+
+    turn.propose(OpType.QUERY_ISSUED, body)
+
+    started = turn.clock.now_ms()
+    documents = tool.search(proposal.query)
+    wall_ms = turn.clock.now_ms() - started
+    results: list[CanonicalValue] = []
+
+    for document in documents:
+        turn.kernel.record_source(document)
+        results.append({"url": document.url, "raw_blob": blob_id(document.content)})
+
+    turn.kernel.record(OpType.QUERY_RETURNED, KERNEL, {"query_id": query, "results": results, "wall_ms": wall_ms})
+
+
+def open_source(proposal: Open, turn: Turn) -> None:
+    """Fetch the document at a URL and record it.
+
+    Raises:
+        Rejected: if the harness has no tool that fetches, or the tool does not find the document.
+    """
+    tool = turn.harness.fetch
+
+    if tool is None:
+        raise Rejected(NO_SUCH_TOOL, {"url": proposal.url})
+
+    try:
+        document = tool.fetch(proposal.url)
+    except SourceNotFound as error:
+        raise Rejected(SOURCE_NOT_FOUND, {"url": proposal.url}) from error
+
+    turn.kernel.record_source(document)
