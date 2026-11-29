@@ -32,6 +32,7 @@ An agent that searches for information has to keep track of what it has found, w
 - The standing of claims and questions, derived from the state under the criteria the task was opened with: which claims are supported, contested, refuted or stale, and which may be cited.
 - Anchoring a quote to a byte span of the stored text: byte for byte first, then after normalizing both sides, never approximately.
 - The kernel, the single writer of a task's log: it commits ops, records rejected proposals, stores fetched sources with their text, anchors quotes, and forks a task at any point. In-memory stores for logs and blobs.
+- Episodes: a task carried forward step by step. The episode renders a context, takes a model's output as text, reads the proposals in it (`tags@1`), calls the search and fetch tools, and ends with an answer whose citations are citable, or without one when the steps run out. It never calls a model itself, and it can be forked at any point.
 - [Conformance data](conformance/v0/README.md) that pins the contract down for implementations in other languages: the vocabulary, logs with the state they establish, logs that must be rejected, and anchoring vectors.
 
 ## Development

@@ -3,13 +3,36 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
-from .contract import Entry
+from .contract import Entry, State
 
 
 class BlobNotFound(KeyError):
     """A blob was asked for that the store does not hold."""
+
+
+class SourceNotFound(LookupError):
+    """A tool was asked for a URL it has nothing for."""
+
+
+@dataclass(frozen=True, slots=True)
+class Fetched:
+    """What a tool brought back from one URL.
+
+    `tool` is the tool's name and version, as in ``fetch@1``. `site` is the unit in which sources are
+    counted as independent; the tool decides it. `fetched_at` is the tool's own time of the fetch in
+    Unix milliseconds, if it has one.
+    """
+
+    tool: str
+    url: str
+    site: str
+    content: bytes
+    http_status: int = 200
+    wall_ms: int = 0
+    fetched_at: int | None = None
 
 
 class Clock(Protocol):
@@ -64,4 +87,64 @@ class Extractor(Protocol):
 
     def extract(self, raw: bytes) -> bytes:
         """Return the text of ``raw`` in UTF-8."""
+        ...
+
+
+class SearchTool(Protocol):
+    """Finds documents for a query. The documents come with their text, best first."""
+
+    @property
+    def name(self) -> str:
+        """The tool's name and version, as in ``corpus@1``."""
+        ...
+
+    def search(self, query: str) -> Sequence[Fetched]:
+        """Return the documents found for ``query``."""
+        ...
+
+
+class FetchTool(Protocol):
+    """Gets the document at a URL."""
+
+    @property
+    def name(self) -> str:
+        """The tool's name and version, as in ``fetch@1``."""
+        ...
+
+    def fetch(self, url: str) -> Fetched:
+        """Return the document at ``url``.
+
+        Raises:
+            SourceNotFound: if there is nothing at that URL.
+        """
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class TaskView:
+    """What a renderer may look at: the state of a task, its log so far, and its blobs."""
+
+    state: State
+    entries: Sequence[Entry]
+    blobs: BlobStore
+
+
+@dataclass(frozen=True, slots=True)
+class Rendered:
+    """A context for the model, with an estimate of its length in tokens."""
+
+    text: str
+    tokens: int
+
+
+class Renderer(Protocol):
+    """Builds the context a model sees from a task. The same view and budget give the same text."""
+
+    @property
+    def name(self) -> str:
+        """The renderer's name and version, as in ``ledger@0``."""
+        ...
+
+    def render(self, view: TaskView, budget: int) -> Rendered:
+        """Return the context for ``view`` within ``budget`` tokens."""
         ...

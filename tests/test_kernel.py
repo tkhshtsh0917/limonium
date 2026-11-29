@@ -3,23 +3,21 @@
 from __future__ import annotations
 
 import json
-from typing import Any
 
 import pytest
+from helpers import fields
 
 from limonium import Fetched, Kernel, ManualClock, MemoryBlobStore, MemoryLog, Ports, TaskSpec
 from limonium.contract import (
     ClaimStatus,
     Criteria,
     LogInvariantError,
-    Op,
     OpType,
     OpValidationError,
     Polarity,
     QuoteLimits,
     Violation,
     blob_id,
-    canonical_bytes,
     claim_standings,
     entry_line,
     fold,
@@ -63,13 +61,6 @@ def note_claim(kernel: Kernel, text: str = CLAIM) -> str:
     kernel.record(OpType.CLAIM_NOTED, POLICY, {"claim_id": claim, "text": text})
 
     return claim
-
-
-def fields(op: Op) -> dict[str, Any]:
-    """The body of ``op`` as plain data, for comparing with what a test expects."""
-    fields: dict[str, Any] = json.loads(canonical_bytes(op.body))
-
-    return fields
 
 
 def types(kernel: Kernel) -> list[OpType]:

@@ -40,7 +40,7 @@ from .contract import (
     state_hash,
 )
 from .extract import PlainText
-from .ports import BlobStore, Clock, Extractor, Log
+from .ports import BlobStore, Clock, Extractor, Fetched, Log
 
 KERNEL = "kernel"
 
@@ -76,24 +76,6 @@ class TaskSpec:
     settings: Mapping[str, CanonicalValue] = field(default_factory=dict)
 
 
-@dataclass(frozen=True, slots=True)
-class Fetched:
-    """What a tool brought back from one URL.
-
-    `tool` is the tool's name and version, as in ``fetch@1``. `site` is the unit in which sources are
-    counted as independent; the tool decides it. `fetched_at` is the tool's own time of the fetch in
-    Unix milliseconds, if it has one.
-    """
-
-    tool: str
-    url: str
-    site: str
-    content: bytes
-    http_status: int = 200
-    wall_ms: int = 0
-    fetched_at: int | None = None
-
-
 class Kernel:
     """The writer of one task's log, holding the state the log establishes.
 
@@ -108,15 +90,24 @@ class Kernel:
         self._step = state.step
 
     @classmethod
-    def open(cls, spec: TaskSpec, ports: Ports) -> Kernel:
-        """Open the task described by ``spec`` and record `TASK_OPENED` as the first entry of its log."""
+    def open(cls, spec: TaskSpec, ports: Ports, components: Mapping[str, str] | None = None) -> Kernel:
+        """Open the task described by ``spec`` and record `TASK_OPENED` as the first entry of its log.
+
+        ``components`` names the versions of whatever else shapes the task, such as a parser or a
+        renderer; they are recorded next to the versions the kernel knows itself.
+        """
         config = {"quote_limits": _limits_value(spec.quote_limits), "settings": spec.settings}
         body: dict[str, CanonicalValue] = {
             "question_text": spec.question_text,
             "config_hash": ports.blobs.put(canonical_bytes(config)),
             "seed": spec.seed,
             "criteria": criteria_value(spec.criteria),
-            "versions": {"contract": CONTRACT_VERSION, "unicode": UNICODE_VERSION, "extractor": ports.extractor.name},
+            "versions": {
+                **(components or {}),
+                "contract": CONTRACT_VERSION,
+                "unicode": UNICODE_VERSION,
+                "extractor": ports.extractor.name,
+            },
         }
         op = Op(type=OpType.TASK_OPENED, task=spec.task, step=0, actor=KERNEL, body=body)
         entry = Entry(seq=1, at=ports.clock.now_ms(), op=op)
@@ -194,14 +185,21 @@ class Kernel:
         self._ports.log.append(entry)
         advance(self._state, entry)
 
-    def propose(self, op_type: OpType, actor: str, body: Mapping[str, CanonicalValue]) -> None:
-        """Commit an op that an actor proposes, or record why it was rejected."""
+    def propose(self, op_type: OpType, actor: str, body: Mapping[str, CanonicalValue]) -> bool:
+        """Commit an op that an actor proposes, or record why it was rejected.
+
+        Returns whether the task now holds what was proposed.
+        """
         try:
             self.record(op_type, actor, body)
         except LogInvariantError as error:
-            self._reject(op_type.value, error.code.value, {"actor": actor, "body": body})
+            self.reject(op_type.value, error.code.value, {"actor": actor, "body": body})
+            return False
         except OpValidationError as error:
-            self._reject(op_type.value, INVALID_OP, {"actor": actor, "message": str(error)})
+            self.reject(op_type.value, INVALID_OP, {"actor": actor, "message": str(error)})
+            return False
+
+        return True
 
     def record_source(self, fetched: Fetched) -> str:
         """Record what a tool fetched, extract its text, and return the text blob.
@@ -253,7 +251,7 @@ class Kernel:
         try:
             anchor = anchor_quote(quote, texts, self._quote_limits)
         except QuoteRejected as error:
-            self._reject(QUOTE, error.reason.value, {"claim_id": claim_id, "polarity": polarity.value, "quote": quote})
+            self.reject(QUOTE, error.reason.value, {"claim_id": claim_id, "polarity": polarity.value, "quote": quote})
             return
 
         span = anchor.span
@@ -275,7 +273,8 @@ class Kernel:
         """Close the log. Nothing can be recorded afterwards."""
         self.record(OpType.TASK_SEALED, KERNEL, {})
 
-    def _reject(self, kind: str, reason_code: str, detail: Mapping[str, CanonicalValue]) -> None:
+    def reject(self, kind: str, reason_code: str, detail: Mapping[str, CanonicalValue]) -> None:
+        """Record that a proposal of ``kind`` was rejected, and why."""
         self.record(OpType.PROPOSAL_REJECTED, KERNEL, {"kind": kind, "reason_code": reason_code, "detail": detail})
 
 
