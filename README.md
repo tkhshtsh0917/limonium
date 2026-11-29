@@ -35,6 +35,7 @@ An agent that searches for information has to keep track of what it has found, w
 - Episodes: a task carried forward step by step. The episode renders a context, takes a model's output as text, reads the proposals in it (`tags@1`), calls the search and fetch tools, and ends with an answer whose citations are citable, or without one when the steps run out. It never calls a model itself, and it can be forked at any point.
 - Accounting: what a task cost, computed from its log. A model call is charged by what its context shares with the context before it, so the cost of rewriting a context shows up in the bill.
 - The renderer `append_only@0`, the plain baseline: the guide, the question and the whole history in order, with the oldest steps left out when the budget is exceeded.
+- The renderer `ledger@0`: the context shows where the task stands — what is settled, what is open with its claims and quotes, what was searched for — and only the last step as it happened. Quotes are chosen within a budget, long documents are shown around the words that were searched for, and the settled part is rewritten only when carrying it on has cost as much as a rewrite would. Each of these choices has a plain alternative to compare it with, and every context can be rendered again from the log.
 - [Conformance data](conformance/v0/README.md) that pins the contract down for implementations in other languages: the vocabulary, logs with the state they establish, logs that must be rejected, and anchoring vectors.
 
 ## Development
