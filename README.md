@@ -25,7 +25,7 @@ An agent that searches for information has to keep track of what it has found, w
 
 ## What is implemented
 
-- The project scaffold: a locked development environment and local checks.
+- The project scaffold: a locked development environment, local checks and CI.
 - The foundations of the contract: canonical JSON, digests, text normalization and identifiers.
 
 ## Development
