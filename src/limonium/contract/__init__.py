@@ -5,6 +5,7 @@ same bytes and the same identifiers for the same input.
 """
 
 from .canonical import MAX_SAFE_INTEGER, CanonicalEncodingError, CanonicalValue, canonical_bytes
+from .criteria import ANCHOR_TIER, JUDGE_TIERS, Criteria, criteria_from, criteria_value
 from .hashing import digest_of, is_digest, sha256_hex
 from .ids import (
     Span,
@@ -19,7 +20,6 @@ from .ids import (
 from .normalize import UNICODE_VERSION, norm_v1
 from .ops import (
     MAX_SCORE,
-    TIERS,
     Entry,
     Op,
     OpValidationError,
@@ -31,17 +31,31 @@ from .ops import (
     parse_entry_line,
 )
 from .version import CONTRACT_VERSION
-from .vocabulary import ActorKind, Field, FieldKind, OpSpec, OpType, spec_of, vocabulary_document
+from .vocabulary import (
+    ActorKind,
+    Field,
+    FieldKind,
+    OpSpec,
+    OpType,
+    Origin,
+    Outcome,
+    Polarity,
+    Verdict,
+    spec_of,
+    vocabulary_document,
+)
 
 __all__ = [
+    "ANCHOR_TIER",
     "CONTRACT_VERSION",
+    "JUDGE_TIERS",
     "MAX_SAFE_INTEGER",
     "MAX_SCORE",
-    "TIERS",
     "UNICODE_VERSION",
     "ActorKind",
     "CanonicalEncodingError",
     "CanonicalValue",
+    "Criteria",
     "Entry",
     "Field",
     "FieldKind",
@@ -49,10 +63,16 @@ __all__ = [
     "OpSpec",
     "OpType",
     "OpValidationError",
+    "Origin",
+    "Outcome",
+    "Polarity",
     "Span",
+    "Verdict",
     "actor_kind",
     "blob_id",
     "canonical_bytes",
+    "criteria_from",
+    "criteria_value",
     "decode_entry",
     "digest_of",
     "encode_entry",

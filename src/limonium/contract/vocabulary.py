@@ -61,6 +61,37 @@ class ActorKind(StrEnum):
     TOOL = "tool"
 
 
+class Outcome(StrEnum):
+    """How a question was closed."""
+
+    ANSWERED = "answered"
+    ABANDONED = "abandoned"
+    MERGED = "merged"
+
+
+class Polarity(StrEnum):
+    """What a quote was proposed to do to a claim."""
+
+    SUPPORT = "support"
+    REFUTE = "refute"
+
+
+class Verdict(StrEnum):
+    """What a judge found a span to do to a claim."""
+
+    ENTAILS = "entails"
+    CONTRADICTS = "contradicts"
+    NEUTRAL = "neutral"
+
+
+class Origin(StrEnum):
+    """Where a hypothesis comes from."""
+
+    PARAMETRIC = "parametric"
+    LEAD = "lead"
+    INFERENCE = "inference"
+
+
 class FieldKind(StrEnum):
     """The shape a field's value must have."""
 
@@ -147,7 +178,14 @@ _SPECS = (
     OpSpec(
         OpType.SOURCE_FETCHED,
         actors=_by(ActorKind.TOOL),
-        fields=(_text("url"), _digest("raw_blob"), _count("http_status"), _count("fetched_at"), _count("wall_ms")),
+        fields=(
+            _text("url"),
+            _text("site"),
+            _digest("raw_blob"),
+            _count("http_status"),
+            _count("fetched_at"),
+            _count("wall_ms"),
+        ),
     ),
     OpSpec(
         OpType.TEXT_EXTRACTED,
@@ -159,7 +197,6 @@ _SPECS = (
         OpType.SOURCE_INVALIDATED,
         actors=_KERNEL,
         fields=(_text("url"), _digest("old_raw_blob"), _digest("new_raw_blob")),
-        identity=("url", "old_raw_blob", "new_raw_blob"),
         rules=("new_blob_differs_from_old",),
     ),
     # Search
@@ -175,9 +212,10 @@ _SPECS = (
         actors=_POLICY,
         fields=(
             _digest("question_id"),
-            _choice("outcome", "answered", "abandoned", "merged"),
+            _choice("outcome", *Outcome),
             _optional(_digests("by_claims")),
         ),
+        rules=("by_claims_only_when_answered",),
     ),
     OpSpec(
         OpType.QUERY_ISSUED,
@@ -188,7 +226,7 @@ _SPECS = (
     OpSpec(
         OpType.QUERY_RETURNED,
         actors=_KERNEL,
-        fields=(_digest("query_id"), Field("results", FieldKind.RESULTS), _count("n_new"), _count("wall_ms")),
+        fields=(_digest("query_id"), Field("results", FieldKind.RESULTS), _count("wall_ms")),
     ),
     OpSpec(
         OpType.DEAD_END_NOTED,
@@ -216,7 +254,7 @@ _SPECS = (
         fields=(
             _digest("claim_id"),
             Field("span", FieldKind.SPAN),
-            _choice("polarity", "support", "refute"),
+            _choice("polarity", *Polarity),
             _choice("match", "exact", "normalized"),
             _count("n_candidates"),
         ),
@@ -226,7 +264,7 @@ _SPECS = (
     OpSpec(
         OpType.HYPOTHESIS_NOTED,
         actors=_by(ActorKind.KERNEL, ActorKind.POLICY),
-        fields=(_digest("hyp_id"), _text("text"), _choice("origin", "parametric", "lead", "inference")),
+        fields=(_digest("hyp_id"), _text("text"), _choice("origin", *Origin)),
         identity=("hyp_id",),
         rules=("hyp_id_matches_text",),
     ),
@@ -243,7 +281,7 @@ _SPECS = (
         fields=(
             _digest("claim_id"),
             _digest("span_id"),
-            _choice("verdict", "entails", "contradicts", "neutral"),
+            _choice("verdict", *Verdict),
             _SCORE,
             _TIER,
         ),
@@ -286,9 +324,11 @@ _SPECS = (
             _text("question_text"),
             _digest("config_hash"),
             _count("seed"),
+            _value("criteria"),
             _value("versions"),
             _optional(_value("parent")),
         ),
+        rules=("criteria_are_well_formed",),
     ),
     OpSpec(
         OpType.MODEL_CALLED,
@@ -365,5 +405,5 @@ def _field_document(field: Field) -> CanonicalValue:
         "name": field.name,
         "kind": field.kind.value,
         "required": field.required,
-        "choices": list(field.choices),
+        "choices": [str(choice) for choice in field.choices],
     }

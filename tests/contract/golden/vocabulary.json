@@ -598,12 +598,6 @@
         {
           "choices": [],
           "kind": "count",
-          "name": "n_new",
-          "required": true
-        },
-        {
-          "choices": [],
-          "kind": "count",
           "name": "wall_ms",
           "required": true
         }
@@ -641,7 +635,9 @@
         }
       ],
       "identity": null,
-      "rules": []
+      "rules": [
+        "by_claims_only_when_answered"
+      ]
     },
     "QUESTION_OPENED": {
       "actor_in_identity": false,
@@ -687,6 +683,12 @@
           "choices": [],
           "kind": "text",
           "name": "url",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "site",
           "required": true
         },
         {
@@ -742,11 +744,7 @@
           "required": true
         }
       ],
-      "identity": [
-        "url",
-        "old_raw_blob",
-        "new_raw_blob"
-      ],
+      "identity": null,
       "rules": [
         "new_blob_differs_from_old"
       ]
@@ -805,6 +803,12 @@
         {
           "choices": [],
           "kind": "value",
+          "name": "criteria",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
           "name": "versions",
           "required": true
         },
@@ -816,7 +820,9 @@
         }
       ],
       "identity": null,
-      "rules": []
+      "rules": [
+        "criteria_are_well_formed"
+      ]
     },
     "TASK_SEALED": {
       "actor_in_identity": false,

@@ -13,13 +13,13 @@ from types import MappingProxyType
 from typing import cast
 
 from .canonical import CanonicalEncodingError, CanonicalValue, canonical_bytes
+from .criteria import JUDGE_TIERS, criteria_from
 from .hashing import digest_of, is_digest
 from .ids import Span, hypothesis_id, keyed_claim_id, query_id, question_id, text_claim_id
 from .version import CONTRACT_VERSION
 from .vocabulary import ActorKind, Field, FieldKind, OpSpec, OpType, spec_of
 
 MAX_SCORE = 10_000
-TIERS = (1, 2)
 
 _ACTORS_WITHOUT_NAME = frozenset({ActorKind.KERNEL, ActorKind.USER})
 _ENVELOPE_KEYS = frozenset({"v", "seq", "op_id", "task", "step", "type", "actor", "cause", "at", "body"})
@@ -300,8 +300,8 @@ def _require_score(value: object, _: Field) -> None:
 
 
 def _require_tier(value: object, _: Field) -> None:
-    if not _is_integer(value) or value not in TIERS:
-        raise ValueError(f"not one of the tiers {TIERS}: {value!r}")
+    if not _is_integer(value) or value not in JUDGE_TIERS:
+        raise ValueError(f"not one of the tiers {JUDGE_TIERS}: {value!r}")
 
 
 def _require_span(value: object, _: Field) -> None:
@@ -370,6 +370,9 @@ def _require_results(value: object, _: Field) -> None:
 
 
 def _require_value(value: object, _: Field) -> None:
+    if value is None:
+        raise ValueError("null is not a value; a field without a value is left out")
+
     canonical_bytes(value)  # type: ignore[arg-type]
 
 
@@ -428,8 +431,8 @@ def _kept_within_conflicting_claims(op: Op) -> None:
     claims = set(op.body["claims"])  # type: ignore[arg-type]
     kept = set(op.body["kept"])  # type: ignore[arg-type]
 
-    if len(claims) < 2:
-        raise OpValidationError(f"{op.type}: a conflict involves at least two claims")
+    if not claims:
+        raise OpValidationError(f"{op.type}: a conflict involves at least one claim")
 
     if not kept <= claims:
         raise OpValidationError(f"{op.type}: the kept claims must be among the conflicting claims")
@@ -450,7 +453,26 @@ def _new_blob_differs_from_old(op: Op) -> None:
         raise OpValidationError(f"{op.type}: a source is invalidated only by different content")
 
 
+def _by_claims_only_when_answered(op: Op) -> None:
+    answered = op.body["outcome"] == "answered"
+
+    if answered and not op.body.get("by_claims"):
+        raise OpValidationError(f"{op.type}: a question is answered by at least one claim")
+
+    if not answered and "by_claims" in op.body:
+        raise OpValidationError(f"{op.type}: only an answered question names the claims that close it")
+
+
+def _criteria_are_well_formed(op: Op) -> None:
+    try:
+        criteria_from(op.body["criteria"])
+    except ValueError as error:
+        raise OpValidationError(f"{op.type}: {error}") from error
+
+
 _RULES: dict[str, Callable[[Op], None]] = {
+    "by_claims_only_when_answered": _by_claims_only_when_answered,
+    "criteria_are_well_formed": _criteria_are_well_formed,
     "question_id_matches_text": _question_id_matches_text,
     "query_id_matches_text": _query_id_matches_text,
     "claim_id_matches_key_or_text": _claim_id_matches_key_or_text,

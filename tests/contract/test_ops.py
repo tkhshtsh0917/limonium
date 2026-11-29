@@ -128,24 +128,29 @@ def test_an_op_cannot_be_changed_through_the_body_it_was_built_from() -> None:
     body = example_body(OpType.QUERY_RETURNED)
     op = Op(type=OpType.QUERY_RETURNED, task=TASK, step=1, actor=KERNEL, body=body)
 
-    body["n_new"] = 99
+    body["wall_ms"] = 99
     body["results"].append({"url": "https://example.org/late"})  # type: ignore[union-attr]
 
-    assert op.body["n_new"] == 1
+    assert op.body["wall_ms"] == 80
     assert len(op.body["results"]) == 2  # type: ignore[arg-type]
     with pytest.raises(TypeError):
-        op.body["n_new"] = 0  # type: ignore[index]
+        op.body["wall_ms"] = 0  # type: ignore[index]
+
+
+def criteria(**changes: object) -> dict[str, object]:
+    return {"required_tier": 2, "min_sources": 1, **changes}
 
 
 BODY_VIOLATIONS: list[tuple[str, Callable[[], Op]]] = [
     ("unknown field", lambda: op_with(OpType.CLAIM_NOTED, extra=1)),
     ("missing required field", lambda: op_without(OpType.LINK_ANCHORED, "span")),
     ("optional field set to null", lambda: op_with(OpType.QUESTION_OPENED, parent=None)),
+    ("optional value set to null", lambda: op_with(OpType.PROPOSAL_REJECTED, detail=None)),
     ("uppercase digest", lambda: op_with(OpType.CHECKPOINTED, state_hash="A" * 64)),
     ("short digest", lambda: op_with(OpType.CHECKPOINTED, state_hash="a" * 63)),
     ("boolean where a count is expected", lambda: op_with(OpType.SOURCE_FETCHED, http_status=True)),
     ("float where a count is expected", lambda: op_with(OpType.SOURCE_FETCHED, wall_ms=1.5)),
-    ("negative count", lambda: op_with(OpType.QUERY_RETURNED, n_new=-1)),
+    ("negative count", lambda: op_with(OpType.QUERY_RETURNED, wall_ms=-1)),
     ("count beyond the exact range", lambda: op_with(OpType.TASK_OPENED, seed=MAX_SAFE_INTEGER + 1)),
     ("score above the maximum", lambda: op_with(OpType.LINK_JUDGED, score=10_001)),
     ("score that is a float", lambda: op_with(OpType.LINK_JUDGED, score=0.9)),
@@ -166,7 +171,14 @@ BODY_VIOLATIONS: list[tuple[str, Callable[[], Op]]] = [
     ("pair with the larger claim first", lambda: op_with(OpType.CLAIMS_EQUATED, a=SECOND_CLAIM, b=FIRST_CLAIM)),
     ("pair of one claim", lambda: op_with(OpType.CLAIMS_DISTINGUISHED, a=FIRST_CLAIM, b=FIRST_CLAIM)),
     ("kept claim outside the conflict", lambda: op_with(OpType.CONFLICT_RESOLVED, kept=[digest("9")])),
-    ("conflict of a single claim", lambda: op_with(OpType.CONFLICT_RESOLVED, claims=[FIRST_CLAIM])),
+    ("conflict without a claim", lambda: op_with(OpType.CONFLICT_RESOLVED, claims=[], kept=[])),
+    ("answered question without a claim", lambda: op_without(OpType.QUESTION_CLOSED, "by_claims")),
+    ("answered question with no claims listed", lambda: op_with(OpType.QUESTION_CLOSED, by_claims=[])),
+    ("abandoned question that names claims", lambda: op_with(OpType.QUESTION_CLOSED, outcome="abandoned")),
+    ("criteria with an unknown tier", lambda: op_with(OpType.TASK_OPENED, criteria=criteria(required_tier=3))),
+    ("criteria that need no source", lambda: op_with(OpType.TASK_OPENED, criteria=criteria(min_sources=0))),
+    ("criteria with an extra member", lambda: op_with(OpType.TASK_OPENED, criteria=criteria(note=1))),
+    ("criteria that are not an object", lambda: op_with(OpType.TASK_OPENED, criteria=[2, 1])),
     ("anchored quote without a candidate", lambda: op_with(OpType.LINK_ANCHORED, n_candidates=0)),
     ("invalidation by the same content", lambda: op_with(OpType.SOURCE_INVALIDATED, new_raw_blob=digest("a"))),
     ("question_id of another text", lambda: op_with(OpType.QUESTION_OPENED, text="Another question?")),

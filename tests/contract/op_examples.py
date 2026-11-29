@@ -51,7 +51,14 @@ URL = "https://example.org/a"
 EXAMPLES: dict[OpType, tuple[str, dict[str, CanonicalValue]]] = {
     OpType.SOURCE_FETCHED: (
         TOOL_ACTOR,
-        {"url": URL, "raw_blob": digest("a"), "http_status": 200, "fetched_at": 1764403200000, "wall_ms": 120},
+        {
+            "url": URL,
+            "site": "example.org",
+            "raw_blob": digest("a"),
+            "http_status": 200,
+            "fetched_at": 1764403200000,
+            "wall_ms": 120,
+        },
     ),
     OpType.TEXT_EXTRACTED: (KERNEL, {"raw_blob": digest("a"), "text_blob": digest("b"), "extractor": "plain@1"}),
     OpType.SOURCE_INVALIDATED: (KERNEL, {"url": URL, "old_raw_blob": digest("a"), "new_raw_blob": digest("c")}),
@@ -66,7 +73,6 @@ EXAMPLES: dict[OpType, tuple[str, dict[str, CanonicalValue]]] = {
         {
             "query_id": QUERY,
             "results": [{"url": URL, "raw_blob": digest("a")}, {"url": "https://example.org/b"}],
-            "n_new": 1,
             "wall_ms": 80,
         },
     ),
@@ -95,6 +101,7 @@ EXAMPLES: dict[OpType, tuple[str, dict[str, CanonicalValue]]] = {
             "question_text": QUESTION_TEXT,
             "config_hash": digest("d"),
             "seed": 42,
+            "criteria": {"required_tier": 2, "min_sources": 1},
             "versions": {"contract": 0, "norm": "v1"},
         },
     ),
