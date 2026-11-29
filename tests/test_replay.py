@@ -21,7 +21,7 @@ from limonium import (
     TaskSpec,
     TaskView,
 )
-from limonium.contract import CanonicalValue, Criteria, OpType, QuoteLimits, digest_of, state_hash
+from limonium.contract import CanonicalValue, Criteria, Entry, Op, OpType, QuoteLimits, digest_of, state_hash
 from limonium.gates import WindowDetection
 from limonium.render import AppendOnly, Ledger
 from limonium.replay import ReplayError, replay
@@ -38,8 +38,8 @@ OUTPUTS = [
 ]
 
 
-def ops(entries: object) -> list[object]:
-    return [entry.op for entry in entries]  # type: ignore[attr-defined]
+def ops(entries: Sequence[Entry]) -> list[Op]:
+    return [entry.op for entry in entries]
 
 
 def test_a_replay_writes_the_log_again_op_for_op() -> None:

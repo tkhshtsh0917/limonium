@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from typing import Any
 
 import pytest
+from helpers import plain
 
 from limonium import (
     Completion,
@@ -59,11 +61,12 @@ def run(*outputs: str) -> tuple[Episode, Ports, list[str]]:
     return episode, ports, contexts
 
 
-def written(episode: Episode, ports: Ports, branch: str = "") -> list[dict[str, object]]:
+def written(episode: Episode, ports: Ports, branch: str = "") -> list[Any]:
+    """The trajectory of ``episode`` as plain data, for comparing with what a test expects."""
     entries = episode.kernel.entries()
     earned = rewards(entries, ports.blobs, WEIGHTS, LABELS)
 
-    return trajectory(entries, ports.blobs, earned, usage(entries, ports.blobs), branch)  # type: ignore[return-value]
+    return [plain(record) for record in trajectory(entries, ports.blobs, earned, usage(entries, ports.blobs), branch)]
 
 
 def test_a_trajectory_has_a_record_for_every_step_the_model_was_called_in() -> None:
@@ -111,7 +114,7 @@ def test_a_record_holds_what_the_step_earned_term_by_term() -> None:
     assert [record["reward"] for record in records] == [step.reward for step in earned]
     assert [record["terms"] for record in records] == [dict(step.terms) for step in earned]
     assert [record["quantities"] for record in records] == [dict(step.quantities) for step in earned]
-    assert records[1]["quantities"]["progress"] == 3  # type: ignore[index]
+    assert records[1]["quantities"]["progress"] == 3
 
 
 def test_a_record_holds_what_the_step_cost() -> None:
@@ -155,7 +158,7 @@ def test_rewards_and_usage_of_another_log_are_not_written_out() -> None:
 def test_records_are_written_one_to_a_line_in_one_way() -> None:
     episode, ports, _ = run(SEARCH, FOUNDER)
     records = written(episode, ports)
-    lines = jsonl(records).split(b"\n")  # type: ignore[arg-type]
+    lines = jsonl(records).split(b"\n")
 
     assert lines[-1] == b""
     assert [json.loads(line) for line in lines[:-1]] == records
@@ -199,7 +202,9 @@ def test_a_context_that_comes_out_differently_is_named() -> None:
 
 def test_the_detector_sees_the_limits_the_task_was_opened_with() -> None:
     class Recording(WindowDetection):
-        asked: list[tuple[int, int]] = []  # noqa: RUF012
+        def __init__(self) -> None:
+            super().__init__()
+            self.asked: list[tuple[int, int]] = []
 
         def exhausted(self, view: TaskView, step: int, max_steps: int) -> frozenset[str]:
             self.asked.append((step, max_steps))
@@ -207,7 +212,8 @@ def test_the_detector_sees_the_limits_the_task_was_opened_with() -> None:
             return super().exhausted(view, step, max_steps)
 
     episode, ports, _ = run(SEARCH)
+    detector = Recording()
 
-    check_views(episode.kernel.entries(), ports.blobs, Ledger(), Recording())
+    check_views(episode.kernel.entries(), ports.blobs, Ledger(), detector)
 
-    assert Recording.asked == [(1, 16)]
+    assert detector.asked == [(1, 16)]
