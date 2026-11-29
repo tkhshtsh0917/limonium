@@ -135,11 +135,28 @@ class FetchTool(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class TaskView:
-    """What a renderer may look at: the state of a task, its log so far, and its blobs."""
+    """What a renderer may look at: the state of a task, its log so far, and its blobs.
+
+    `exhausted` holds the open questions whose search was found to have run dry.
+    """
 
     state: State
     entries: Sequence[Entry]
     blobs: BlobStore
+    exhausted: frozenset[str] = frozenset()
+
+
+class Exhaustion(Protocol):
+    """Tells for which questions the search has run dry. The same view and steps give the same answer."""
+
+    @property
+    def name(self) -> str:
+        """The detector's name and version, as in ``rate@0``."""
+        ...
+
+    def exhausted(self, view: TaskView, step: int, max_steps: int) -> frozenset[str]:
+        """Return the open questions found exhausted as step ``step`` of at most ``max_steps`` begins."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
