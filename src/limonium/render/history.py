@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import cast
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 from ..calls import is_policy_call
 from ..contract import Entry, OpType
@@ -17,6 +17,8 @@ _WHY_NOT = {
     CONFLICT_BLOCKING: "a claim on a question it rests on is contested",
 }
 
+_Body = Mapping[str, Any]
+
 
 def whole(text: str) -> str:
     """Show a document as it is."""
@@ -29,44 +31,30 @@ def step_lines(entry: Entry, view: TaskView, names: dict[str, str], shown: Calla
     ``names`` gives the symbol of every claim and question. ``shown`` decides how much of a fetched
     document appears.
     """
-    op, body = entry.op, entry.op.body
-
-    def field(name: str) -> str:
-        return cast(str, body[name])
+    body = entry.op.body
 
     if is_policy_call(entry):
-        return [view.blobs.get(field("output_blob")).decode("utf-8")]
+        return [view.blobs.get(cast(str, body["output_blob"])).decode("utf-8")]
 
-    if op.type is OpType.QUERY_ISSUED:
-        return [f"Search: {field('text')}"]
+    if entry.op.type is OpType.SOURCE_FETCHED:
+        return [f"Document {body['url']}", shown(document_text(view, cast(str, body["raw_blob"])))]
 
-    if op.type is OpType.QUERY_RETURNED:
-        return [] if body["results"] else ["No results."]
+    lines = _LINES.get(entry.op.type)
 
-    if op.type is OpType.SOURCE_FETCHED:
-        return [f"Document {field('url')}", shown(document_text(view, field("raw_blob")))]
+    return [] if lines is None else lines(body, names)
 
-    if op.type is OpType.CLAIM_NOTED:
-        return [f"Noted {names[field('claim_id')]}: {field('text')}"]
 
-    if op.type is OpType.LINK_ANCHORED:
-        return [f"Quote anchored for {names[field('claim_id')]}."]
-
-    if op.type is OpType.QUESTION_OPENED:
-        return [f"Opened {names[field('question_id')]}: {field('text')}"]
-
-    if op.type is OpType.QUESTION_CLOSED:
-        return [f"Closed {names[field('question_id')]} ({field('outcome')})."]
-
-    if op.type is OpType.PROPOSAL_REJECTED:
-        return [_rejection(entry)]
-
-    if op.type is OpType.STOP_VETOED:
-        reasons = [_WHY_NOT.get(reason, reason) for reason in cast("tuple[str, ...]", body["reasons"])]
-
-        return [f"The answer was not accepted: {'; '.join(reasons)}."]
-
-    return []
+# What an op adds to the account of its step, when that takes no more than its body and the symbols.
+_LINES: dict[OpType, Callable[[_Body, dict[str, str]], list[str]]] = {
+    OpType.QUERY_ISSUED: lambda body, names: [f"Search: {body['text']}"],
+    OpType.QUERY_RETURNED: lambda body, names: [] if body["results"] else ["No results."],
+    OpType.CLAIM_NOTED: lambda body, names: [f"Noted {names[body['claim_id']]}: {body['text']}"],
+    OpType.LINK_ANCHORED: lambda body, names: [f"Quote anchored for {names[body['claim_id']]}."],
+    OpType.QUESTION_OPENED: lambda body, names: [f"Opened {names[body['question_id']]}: {body['text']}"],
+    OpType.QUESTION_CLOSED: lambda body, names: [f"Closed {names[body['question_id']]} ({body['outcome']})."],
+    OpType.PROPOSAL_REJECTED: lambda body, names: [_rejection(body)],
+    OpType.STOP_VETOED: lambda body, names: [_veto(body)],
+}
 
 
 def document_text(view: TaskView, raw_blob: str) -> str:
@@ -76,10 +64,15 @@ def document_text(view: TaskView, raw_blob: str) -> str:
     return view.blobs.get(text_blob).decode("utf-8")
 
 
-def _rejection(entry: Entry) -> str:
-    body = entry.op.body
-    detail = cast("dict[str, object]", body.get("detail", {}))
+def _rejection(body: _Body) -> str:
+    detail = body.get("detail", {})
     shown = next((str(detail[key]) for key in ("quote", "reference", "url", "fragment") if key in detail), "")
     suffix = f': "{shown}"' if shown else ""
 
     return f"Not accepted ({body['kind']}, {body['reason_code']}){suffix}"
+
+
+def _veto(body: _Body) -> str:
+    reasons = [_WHY_NOT.get(reason, reason) for reason in body["reasons"]]
+
+    return f"The answer was not accepted: {'; '.join(reasons)}."

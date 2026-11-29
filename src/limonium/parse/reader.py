@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from ..contract import Polarity
 from .proposals import (
@@ -73,28 +74,7 @@ def _read(match: re.Match[str]) -> Proposal:
     if tag in _NEEDS_CONTENT and not content:
         return Unparsed(fragment, EMPTY)
 
-    if tag == "question":
-        return NewQuestion(content, attributes.get("parent"))
-
-    if tag == "close":
-        return Close(attributes["question"], tuple(attributes.get("claims", "").split()))
-
-    if tag == "retract":
-        return Retract(attributes["claim"], content)
-
-    if tag == "hypothesis":
-        return Guess(content)
-
-    if tag == "dead_end":
-        return DeadEnd(attributes["question"], content)
-
-    if tag == "search":
-        return Search(content, attributes.get("question"))
-
-    if tag == "open":
-        return Open(content)
-
-    return Answer(content, tuple(attributes.get("cites", "").split()))
+    return _BUILD[tag](content, attributes)
 
 
 def _read_note(content: str, attributes: dict[str, str], fragment: str) -> Proposal:
@@ -109,3 +89,15 @@ def _read_note(content: str, attributes: dict[str, str], fragment: str) -> Propo
 
 _NEEDS_ATTRIBUTE = {"close": "question", "retract": "claim", "dead_end": "question"}
 _NEEDS_CONTENT = frozenset({"question", "retract", "hypothesis", "dead_end", "search", "open", "answer"})
+
+# What an element other than a note becomes, from its content and its attributes.
+_BUILD: dict[str, Callable[[str, dict[str, str]], Proposal]] = {
+    "question": lambda content, attributes: NewQuestion(content, attributes.get("parent")),
+    "close": lambda content, attributes: Close(attributes["question"], tuple(attributes.get("claims", "").split())),
+    "retract": lambda content, attributes: Retract(attributes["claim"], content),
+    "hypothesis": lambda content, attributes: Guess(content),
+    "dead_end": lambda content, attributes: DeadEnd(attributes["question"], content),
+    "search": lambda content, attributes: Search(content, attributes.get("question")),
+    "open": lambda content, attributes: Open(content),
+    "answer": lambda content, attributes: Answer(content, tuple(attributes.get("cites", "").split())),
+}

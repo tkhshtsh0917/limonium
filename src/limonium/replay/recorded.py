@@ -38,6 +38,21 @@ def recorded_spec(entries: Sequence[Entry], blobs: BlobStore) -> TaskSpec:
 def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer, exhaustion: Exhaustion) -> Harness:
     """Return a harness with the limits of the recorded one, whose tools return what the log holds."""
     limits = json.loads(blobs.get(cast(str, entries[0].op.body["config_hash"])))["settings"][HARNESS]
+    search, fetch = _recorded_tools(entries, blobs)
+
+    return Harness(
+        search=search,
+        renderer=renderer,
+        fetch=fetch,
+        max_steps=limits["max_steps"],
+        context_tokens=limits["context_tokens"],
+        max_vetoes=limits["max_vetoes"],
+        exhaustion=exhaustion,
+    )
+
+
+def _recorded_tools(entries: Sequence[Entry], blobs: BlobStore) -> tuple[RecordedSearch, RecordedFetch | None]:
+    """Return tools that hand out, in the order of the log, what its searches returned and what it opened."""
     searches: dict[str, deque[list[Fetched]]] = defaultdict(deque)
     opened: dict[str, deque[Fetched]] = defaultdict(deque)
     search_tool = "replay@0"
@@ -60,15 +75,7 @@ def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Rende
         elif op.type is OpType.PROPOSAL_REJECTED and body["reason_code"] == NO_SUCH_TOOL:
             had_fetch = False
 
-    return Harness(
-        search=RecordedSearch(search_tool, searches),
-        renderer=renderer,
-        fetch=RecordedFetch(opened) if had_fetch else None,
-        max_steps=limits["max_steps"],
-        context_tokens=limits["context_tokens"],
-        max_vetoes=limits["max_vetoes"],
-        exhaustion=exhaustion,
-    )
+    return RecordedSearch(search_tool, searches), RecordedFetch(opened) if had_fetch else None
 
 
 def _fetched(entry: Entry, blobs: BlobStore) -> Fetched:
