@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any, cast
 
-from limonium import BlobStore, Renderer, TaskView
+from limonium import BlobStore, Exhaustion, Renderer, TaskView
 from limonium.contract import CanonicalValue, Entry, Op, OpType, blob_id, canonical_bytes, fold
 
 
@@ -22,17 +23,29 @@ def plain(value: CanonicalValue) -> Any:
     return json.loads(canonical_bytes(value))
 
 
-def rendered_again(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer) -> list[tuple[Any, Any]]:
+def rendered_again(
+    entries: Sequence[Entry],
+    blobs: BlobStore,
+    renderer: Renderer,
+    exhaustion: Exhaustion | None = None,
+    max_steps: int = 16,
+) -> list[tuple[Any, Any]]:
     """Pair every context a log recorded with what rendering the log up to that point gives again.
 
-    Each side is the hash of the context and the memo that went with it.
+    Each side is the hash of the context and the memo that went with it. With ``exhaustion``, the
+    questions it finds exhausted are shown to the renderer, as an episode does.
     """
     pairs = []
 
     for position, entry in enumerate(entries):
         if entry.op.type is OpType.VIEW_RENDERED:
             before = entries[:position]
-            again = renderer.render(TaskView(fold(before), before, blobs), cast(int, entry.op.body["budget"]))
+            view = TaskView(fold(before), before, blobs)
+
+            if exhaustion is not None:
+                view = replace(view, exhausted=exhaustion.exhausted(view, entry.op.step, max_steps))
+
+            again = renderer.render(view, cast(int, entry.op.body["budget"]))
             recorded = fields(entry.op)
             pairs.append(
                 (

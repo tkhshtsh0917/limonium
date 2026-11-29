@@ -11,7 +11,7 @@ Rewards are not returned from a step. They are computed from the log afterwards.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import singledispatchmethod
 
 from .contract import (
@@ -28,6 +28,7 @@ from .contract import (
     question_id,
     text_claim_id,
 )
+from .gates import CITED_NOT_CITABLE, UNKNOWN_REFERENCE, RateDetection, objections
 from .kernel import KERNEL, Kernel, Ports, TaskSpec
 from .parse import (
     PARSER,
@@ -44,15 +45,17 @@ from .parse import (
     Unparsed,
     parse,
 )
-from .ports import Clock, FetchTool, Renderer, SearchTool, SourceNotFound, TaskView
+from .ports import Clock, Exhaustion, FetchTool, Renderer, SearchTool, SourceNotFound, TaskView
 from .symbols import Symbols
 
-# Reason codes of rejections and vetoes that the episode decides.
-UNKNOWN_REFERENCE = "unknown_reference"
+# Reason codes of the rejections that the episode decides. A reference that is not known is also a
+# reason to turn down a stop, and is named with those.
 AFTER_ANSWER = "after_answer"
 NO_SUCH_TOOL = "no_such_tool"
 SOURCE_NOT_FOUND = "source_not_found"
-CITED_NOT_CITABLE = "cited_not_citable"
+
+# The key under which the limits of the harness are put on record in the settings of the task.
+HARNESS = "harness"
 
 # The kind of a rejected proposal that is a stretch of output, not an element.
 OUTPUT = "output"
@@ -90,13 +93,19 @@ class Completion:
 
 @dataclass(frozen=True, slots=True)
 class Harness:
-    """What an episode works with besides its stores: tools, a renderer and limits."""
+    """What an episode works with besides its stores: tools, a renderer, limits and a detector.
+
+    `max_vetoes` is how often a stop is turned down for what is still pending before an answer is
+    let through as it is. `exhaustion` tells for which questions the search has run dry.
+    """
 
     search: SearchTool
     renderer: Renderer
     fetch: FetchTool | None = None
     max_steps: int = 16
     context_tokens: int = 8_000
+    max_vetoes: int = 2
+    exhaustion: Exhaustion = field(default_factory=RateDetection)
 
 
 class _Rejected(Exception):
@@ -117,15 +126,32 @@ class Episode:
         self._clock = clock
         self._context: str | None = None
         self._labels: dict[str, str] = {}
+        self._exhausted: frozenset[str] = frozenset()
         self._answered = False
 
     @classmethod
     def open(cls, spec: TaskSpec, ports: Ports, harness: Harness) -> Episode:
-        """Open a task and its first question, which is the question of the task itself."""
-        kernel = Kernel.open(spec, ports, {"parser": PARSER, "renderer": harness.renderer.name})
-        question = {"question_id": question_id(spec.task, spec.question_text), "text": spec.question_text}
+        """Open a task, its first question, which is the question of the task itself, and the parts of it.
 
-        kernel.record(OpType.QUESTION_OPENED, KERNEL, question)
+        The limits of the harness go on record in the settings of the task, under `harness`.
+        """
+        limits: dict[str, CanonicalValue] = {
+            "max_steps": harness.max_steps,
+            "context_tokens": harness.context_tokens,
+            "max_vetoes": harness.max_vetoes,
+        }
+        components = {"parser": PARSER, "renderer": harness.renderer.name, "exhaustion": harness.exhaustion.name}
+        kernel = Kernel.open(replace(spec, settings={**spec.settings, HARNESS: limits}), ports, components)
+        root = question_id(spec.task, spec.question_text)
+
+        kernel.record(OpType.QUESTION_OPENED, KERNEL, {"question_id": root, "text": spec.question_text})
+
+        for part in spec.parts:
+            kernel.record(
+                OpType.QUESTION_OPENED,
+                KERNEL,
+                {"question_id": question_id(spec.task, part), "text": part, "parent": root},
+            )
 
         return cls(kernel, harness, ports.clock)
 
@@ -189,15 +215,24 @@ class Episode:
         """Return an episode that continues from this point on its own, with the same tools."""
         fork = Episode(self._kernel.fork(), self._harness, self._clock)
         fork._context = self._context
+        fork._exhausted = self._exhausted
 
         return fork
+
+    def _may_hold_back(self) -> bool:
+        """Tell whether a stop may still be turned down for what is pending: not too often, and not at the last step."""
+        return (
+            self._kernel.state.stops_vetoed < self._harness.max_vetoes and self._kernel.step < self._harness.max_steps
+        )
 
     def _render(self) -> str:
         kernel, renderer, budget = self._kernel, self._harness.renderer, self._harness.context_tokens
 
         kernel.next_step()
 
-        rendered = renderer.render(TaskView(kernel.state, kernel.entries(), kernel.blobs), budget)
+        view = TaskView(kernel.state, kernel.entries(), kernel.blobs)
+        self._exhausted = self._harness.exhaustion.exhausted(view, kernel.step, self._harness.max_steps)
+        rendered = renderer.render(replace(view, exhausted=self._exhausted), budget)
         body: dict[str, CanonicalValue] = {
             "renderer": renderer.name,
             "view_hash": kernel.blobs.put(rendered.text.encode("utf-8")),
@@ -370,8 +405,14 @@ class Episode:
             self._kernel.record(OpType.STOP_VETOED, KERNEL, {"reasons": [UNKNOWN_REFERENCE]})
             return
 
-        if not citable_claims(self._kernel.state).issuperset(cited):
-            self._kernel.record(OpType.STOP_VETOED, KERNEL, {"reasons": [CITED_NOT_CITABLE]})
+        reasons = [] if citable_claims(self._kernel.state).issuperset(cited) else [CITED_NOT_CITABLE]
+
+        if self._may_hold_back():
+            # What the model was shown as exhausted, when it chose to stop, holds its answer back no longer.
+            reasons += objections(self._kernel.state, cited, self._exhausted)
+
+        if reasons:
+            self._kernel.record(OpType.STOP_VETOED, KERNEL, {"reasons": sorted(reasons)})
             return
 
         answer_blob = self._kernel.blobs.put(proposal.text.encode("utf-8"))

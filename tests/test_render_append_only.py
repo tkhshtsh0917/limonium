@@ -106,7 +106,7 @@ def test_a_vetoed_answer_says_why() -> None:
 
     take(episode, '<note as="n1">X founded it.</note><answer cites="n1">X</answer>')
 
-    assert episode.context().endswith("The answer was not accepted: cited_not_citable.\n")
+    assert episode.context().endswith("The answer was not accepted: it cites a claim that cannot be cited yet.\n")
 
 
 def test_each_context_starts_with_the_one_before_it() -> None:

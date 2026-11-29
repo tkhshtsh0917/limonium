@@ -75,6 +75,7 @@ _CLAIM_WORDS = {
 }
 _SIGNS = {Verdict.ENTAILS: "+", Verdict.CONTRADICTS: "-"}
 _NONE_OPEN = "No question is open. Before you answer, check that the questions cover what the task asks."
+_RUNNING_DRY = "  The last searches for this question brought little. Try another way to find it, or close it."
 
 _Layout = list[tuple[str, str]]
 
@@ -232,6 +233,9 @@ class Ledger:
 
         for question in open_questions:
             questions.append(_question_line(scene, question))
+
+            if question in scene.view.exhausted:
+                questions.append(_RUNNING_DRY)
 
             if question in state.dead_ends:
                 questions.append(f"  Dead end: {state.dead_ends[question].reason_text}")

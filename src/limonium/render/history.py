@@ -6,7 +6,15 @@ from collections.abc import Callable
 from typing import cast
 
 from ..contract import Entry, OpType
+from ..gates import CITED_NOT_CITABLE, CONFLICT_BLOCKING, REQUIRED_OPEN, UNKNOWN_REFERENCE
 from ..ports import TaskView
+
+_WHY_NOT = {
+    UNKNOWN_REFERENCE: "it cites a claim that is not known",
+    CITED_NOT_CITABLE: "it cites a claim that cannot be cited yet",
+    REQUIRED_OPEN: "a question the task asks is still open (close it with claims, or give it up)",
+    CONFLICT_BLOCKING: "a claim on a question it rests on is contested",
+}
 
 
 def whole(text: str) -> str:
@@ -53,9 +61,9 @@ def step_lines(entry: Entry, view: TaskView, names: dict[str, str], shown: Calla
         return [_rejection(entry)]
 
     if op.type is OpType.STOP_VETOED:
-        reasons = ", ".join(cast("tuple[str, ...]", body["reasons"]))
+        reasons = [_WHY_NOT.get(reason, reason) for reason in cast("tuple[str, ...]", body["reasons"])]
 
-        return [f"The answer was not accepted: {reasons}."]
+        return [f"The answer was not accepted: {'; '.join(reasons)}."]
 
     return []
 
