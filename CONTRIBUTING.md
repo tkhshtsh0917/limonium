@@ -36,6 +36,8 @@ The main CI job runs the same setup and check tasks. A compatibility job runs th
 
 The encoding of ops, the identifiers and the rules that derive state form a contract that does not depend on the implementation language. A change to it needs a decision about the contract version, matching documentation and updated conformance tests.
 
+The [conformance data](conformance/v0/README.md) pins the contract down for implementations in any language. The tests compare with it and never write it. After a deliberate change of the contract, run `mise run update-conformance` and review the difference; `anchoring.json` is written by hand.
+
 The kernel is written as pure functions over plain data. Input and output, the clock and randomness are passed in through ports. Values that cross the boundary of the kernel must be expressible as canonical JSON.
 
 ## Code

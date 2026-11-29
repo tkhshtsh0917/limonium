@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from pathlib import Path
 
 import pytest
 from op_examples import (
@@ -37,10 +36,8 @@ from limonium.contract import (
     op_id,
     parse_entry_line,
     spec_of,
-    vocabulary_document,
 )
 
-GOLDEN_VOCABULARY = Path(__file__).parent / "golden" / "vocabulary.json"
 AT = 1764403200000
 
 FACTS = [op_type for op_type in OpType if spec_of(op_type).identity is not None]
@@ -49,12 +46,6 @@ EVENTS = [op_type for op_type in OpType if spec_of(op_type).identity is None]
 
 def test_every_op_type_has_an_example() -> None:
     assert set(EXAMPLES) == set(OpType)
-
-
-def test_the_vocabulary_matches_its_stored_copy() -> None:
-    stored = json.loads(GOLDEN_VOCABULARY.read_text(encoding="utf-8"))
-
-    assert json.loads(canonical_bytes(vocabulary_document())) == stored
 
 
 @pytest.mark.parametrize("op_type", list(OpType))

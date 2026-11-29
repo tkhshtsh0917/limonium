@@ -28,6 +28,10 @@ run = "uv run --frozen --no-sync pytest -q"
 [tasks.build]
 run = "uv run --frozen --no-sync python -m build --no-isolation"
 
+[tasks.update-conformance]
+description = "Rewrite the generated conformance data after a deliberate change of the contract"
+run = "LIMONIUM_UPDATE_CONFORMANCE=1 uv run --frozen --no-sync pytest -q tests/contract/test_conformance.py"
+
 [tasks.secrets]
 description = "Scan the tracked files and the Git history with the pinned Betterleaks"
 run = "uv run --frozen --no-sync python scripts/check_secrets.py"

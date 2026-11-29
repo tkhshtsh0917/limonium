@@ -11,6 +11,7 @@ from op_examples import JUDGE, KERNEL, POLICY, TASK, TOOL_ACTOR, digest
 from limonium.contract import (
     CanonicalValue,
     Entry,
+    LogInvariantError,
     Op,
     OpType,
     Span,
@@ -54,6 +55,7 @@ class Log:
 
         self.entries = [opening]
         self.state = begin(opening)
+        self.rejected: Entry | None = None
 
     def entry(self, op_type: OpType, actor: str, body: dict[str, CanonicalValue]) -> Entry:
         """Build the entry that would come next, without recording it."""
@@ -65,10 +67,19 @@ class Log:
     def record(self, op_type: OpType, actor: str, body: dict[str, CanonicalValue]) -> Entry:
         entry = self.entry(op_type, actor, body)
 
-        advance(self.state, entry)
-        self.entries.append(entry)
+        self.attempt(entry)
 
         return entry
+
+    def attempt(self, entry: Entry) -> None:
+        """Record ``entry``, or keep it as the rejected entry when it breaks an invariant."""
+        try:
+            advance(self.state, entry)
+        except LogInvariantError:
+            self.rejected = entry
+            raise
+
+        self.entries.append(entry)
 
     def next_step(self) -> None:
         self.step += 1

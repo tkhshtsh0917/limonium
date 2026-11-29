@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import pytest
+from golden import CONFORMANCE
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -23,9 +23,7 @@ from limonium.contract import (
     norm_v1,
 )
 
-VECTORS: dict[str, Any] = json.loads(
-    (Path(__file__).parents[2] / "conformance" / "v0" / "anchoring.json").read_text(encoding="utf-8"),
-)
+VECTORS: dict[str, Any] = json.loads((CONFORMANCE / "anchoring.json").read_text(encoding="utf-8"))
 ANY_LENGTH = QuoteLimits(min_characters=1, max_characters=10_000)
 
 # Characters that normalization treats in different ways: plain, cased, wide, composed and decomposed,
