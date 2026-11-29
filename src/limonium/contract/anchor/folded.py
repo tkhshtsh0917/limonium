@@ -11,11 +11,14 @@ from ..normalize import WHITE_SPACE, fold_v1
 
 @dataclass(frozen=True, slots=True)
 class Text:
+    """A text to search in: the blob it is stored as, its bytes and its characters."""
+
     blob: str
     data: bytes
     characters: str
 
     def byte_offset(self, character_offset: int) -> int:
+        """Return the position in bytes of the character at ``character_offset``."""
         return len(self.characters[:character_offset].encode("utf-8"))
 
 
@@ -31,6 +34,7 @@ class FoldedView:
 
 
 def folded_view(text: str) -> FoldedView:
+    """Return ``text`` folded for comparison, with the place in the original that each folded character stands for."""
     characters: list[str] = []
     origin_start: list[int] = []
     origin_end: list[int] = []

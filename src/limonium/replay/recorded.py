@@ -93,6 +93,7 @@ def _fetched(entry: Entry, blobs: BlobStore) -> Fetched:
 
 
 def recorded_completion(body: object, blobs: BlobStore) -> Completion:
+    """Return what the model returned in a recorded call, read from the body of the call."""
     call = cast("dict[str, object]", body)
 
     return Completion(

@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from ..canonical import canonical_bytes
 from ..hashing import is_digest
-from ..vocabulary import Field
+from ..vocabulary import Field, FieldKind
 from .values import is_list, require_digest, require_text
 
 _RESULT_KEYS = frozenset({"url", "raw_blob"})
 
 
-def require_digests(value: object, _: Field) -> None:
+def _require_digests(value: object, _: Field) -> None:
     require_increasing_digests(value)
 
 
 def require_increasing_digests(value: object) -> None:
+    """Raise unless ``value`` is a list of digests in strictly increasing order."""
     if not is_list(value):
         raise ValueError(f"not a list: {value!r}")
 
@@ -28,7 +29,7 @@ def require_increasing_digests(value: object) -> None:
     _require_strictly_increasing(items)
 
 
-def require_texts(value: object, _: Field) -> None:
+def _require_texts(value: object, _: Field) -> None:
     if not is_list(value):
         raise ValueError(f"not a list: {value!r}")
 
@@ -47,7 +48,7 @@ def _require_strictly_increasing(items: list[str]) -> None:
         raise ValueError("the items must be distinct and in increasing order")
 
 
-def require_results(value: object, _: Field) -> None:
+def _require_results(value: object, _: Field) -> None:
     if not is_list(value):
         raise ValueError(f"not a list: {value!r}")
 
@@ -59,3 +60,11 @@ def require_results(value: object, _: Field) -> None:
 
         if "raw_blob" in result:
             require_digest(result["raw_blob"], _)
+
+
+# Which check each of the kinds of field this module is about gets.
+LIST_CHECKS: dict[FieldKind, Callable[[object, Field], None]] = {
+    FieldKind.DIGESTS: _require_digests,
+    FieldKind.TEXTS: _require_texts,
+    FieldKind.RESULTS: _require_results,
+}

@@ -60,4 +60,5 @@ class Scene:
 
 
 def section(title: str, lines: Sequence[str]) -> str:
+    """Return a titled section of a context, or nothing when it has no lines."""
     return f"\n{title}:\n" + "".join(f"{line}\n" for line in lines) if lines else ""

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 
 def check_envelope_of_op(op: Op, spec: OpSpec) -> None:
+    """Raise unless the task, step, actor and cause of ``op`` are what its type allows."""
     if not isinstance(op.task, str) or not op.task:
         raise OpValidationError(f"{op.type}: task must be a non-empty string, got {op.task!r}")
 
@@ -39,6 +40,7 @@ def check_envelope_of_op(op: Op, spec: OpSpec) -> None:
 
 
 def check_body(op: Op, spec: OpSpec) -> None:
+    """Raise unless the body of ``op`` has the fields of its type, each with a value of its kind."""
     body = op.body
 
     if not isinstance(body, Mapping) or not all(isinstance(name, str) for name in body):

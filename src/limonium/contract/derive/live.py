@@ -84,6 +84,7 @@ def live_contents(state: State, url: str) -> tuple[str, ...]:
 
 
 def live_evidence(state: State, claim: Claim) -> list[Evidence]:
+    """Return what each quote of ``claim`` says about it, for the quotes whose text a source still serves."""
     evidence = []
 
     for link in claim.links:
