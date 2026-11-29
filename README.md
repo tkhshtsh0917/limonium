@@ -27,6 +27,7 @@ An agent that searches for information has to keep track of what it has found, w
 
 - The project scaffold: a locked development environment, local checks and CI.
 - The foundations of the contract: canonical JSON, digests, text normalization and identifiers.
+- The vocabulary of ops as a table, ops that are checked against it when they are built, and log entries with exactly one byte form.
 
 ## Development
 

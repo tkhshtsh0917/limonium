@@ -1,0 +1,896 @@
+{
+  "contract": 0,
+  "ops": {
+    "ANSWER_COMMITTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "answer_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digests",
+          "name": "cited",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "CHECKPOINTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "state_hash",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "CLAIMS_DISTINGUISHED": {
+      "actor_in_identity": true,
+      "actors": [
+        "judge"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "a",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "b",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "score",
+          "name": "score",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "tier",
+          "name": "tier",
+          "required": true
+        }
+      ],
+      "identity": [
+        "a",
+        "b",
+        "score",
+        "tier"
+      ],
+      "rules": [
+        "ordered_pair"
+      ]
+    },
+    "CLAIMS_EQUATED": {
+      "actor_in_identity": true,
+      "actors": [
+        "judge"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "a",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "b",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "score",
+          "name": "score",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "tier",
+          "name": "tier",
+          "required": true
+        }
+      ],
+      "identity": [
+        "a",
+        "b",
+        "score",
+        "tier"
+      ],
+      "rules": [
+        "ordered_pair"
+      ]
+    },
+    "CLAIM_NOTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "claim_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "text",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
+          "name": "key",
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "for_question",
+          "required": false
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "as_of",
+          "required": false
+        }
+      ],
+      "identity": [
+        "claim_id"
+      ],
+      "rules": [
+        "claim_id_matches_key_or_text"
+      ]
+    },
+    "CLAIM_RETRACTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "claim_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "reason_text",
+          "required": true
+        }
+      ],
+      "identity": [
+        "claim_id"
+      ],
+      "rules": []
+    },
+    "CONFLICT_RESOLVED": {
+      "actor_in_identity": false,
+      "actors": [
+        "judge",
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digests",
+          "name": "claims",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digests",
+          "name": "kept",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "rationale_text",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": [
+        "kept_within_conflicting_claims"
+      ]
+    },
+    "DEAD_END_NOTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel",
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "target",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "reason_text",
+          "required": true
+        }
+      ],
+      "identity": [
+        "target"
+      ],
+      "rules": []
+    },
+    "EQUATION_REVOKED": {
+      "actor_in_identity": false,
+      "actors": [
+        "judge"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "a",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "b",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "reason_text",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": [
+        "ordered_pair"
+      ]
+    },
+    "HYPOTHESIS_NOTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel",
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "hyp_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "text",
+          "required": true
+        },
+        {
+          "choices": [
+            "parametric",
+            "lead",
+            "inference"
+          ],
+          "kind": "choice",
+          "name": "origin",
+          "required": true
+        }
+      ],
+      "identity": [
+        "hyp_id"
+      ],
+      "rules": [
+        "hyp_id_matches_text"
+      ]
+    },
+    "LEAD_IMPORTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "from_task",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "claim_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "hyp_id",
+          "required": true
+        }
+      ],
+      "identity": [
+        "from_task",
+        "claim_id"
+      ],
+      "rules": []
+    },
+    "LINK_ANCHORED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "claim_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "span",
+          "name": "span",
+          "required": true
+        },
+        {
+          "choices": [
+            "support",
+            "refute"
+          ],
+          "kind": "choice",
+          "name": "polarity",
+          "required": true
+        },
+        {
+          "choices": [
+            "exact",
+            "normalized"
+          ],
+          "kind": "choice",
+          "name": "match",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "n_candidates",
+          "required": true
+        }
+      ],
+      "identity": [
+        "claim_id",
+        "span",
+        "polarity"
+      ],
+      "rules": [
+        "at_least_one_candidate"
+      ]
+    },
+    "LINK_JUDGED": {
+      "actor_in_identity": true,
+      "actors": [
+        "judge"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "claim_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "span_id",
+          "required": true
+        },
+        {
+          "choices": [
+            "entails",
+            "contradicts",
+            "neutral"
+          ],
+          "kind": "choice",
+          "name": "verdict",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "score",
+          "name": "score",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "tier",
+          "name": "tier",
+          "required": true
+        }
+      ],
+      "identity": [
+        "claim_id",
+        "span_id",
+        "verdict",
+        "score",
+        "tier"
+      ],
+      "rules": []
+    },
+    "MODEL_CALLED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [
+            "policy",
+            "judge",
+            "extractor"
+          ],
+          "kind": "choice",
+          "name": "role",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "model",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "params_hash",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "input_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "output_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "tokens_in",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "tokens_cached",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "tokens_out",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "wall_ms",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "PROPOSAL_REJECTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "reason_code",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
+          "name": "detail",
+          "required": false
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "QUERY_ISSUED": {
+      "actor_in_identity": false,
+      "actors": [
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "query_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "text",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "tool",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "for_question",
+          "required": false
+        }
+      ],
+      "identity": null,
+      "rules": [
+        "query_id_matches_text"
+      ]
+    },
+    "QUERY_RETURNED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "query_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "results",
+          "name": "results",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "n_new",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "wall_ms",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "QUESTION_CLOSED": {
+      "actor_in_identity": false,
+      "actors": [
+        "policy"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "question_id",
+          "required": true
+        },
+        {
+          "choices": [
+            "answered",
+            "abandoned",
+            "merged"
+          ],
+          "kind": "choice",
+          "name": "outcome",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digests",
+          "name": "by_claims",
+          "required": false
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "QUESTION_OPENED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel",
+        "policy",
+        "user"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "question_id",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "text",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "parent",
+          "required": false
+        }
+      ],
+      "identity": [
+        "question_id"
+      ],
+      "rules": [
+        "question_id_matches_text"
+      ]
+    },
+    "SOURCE_FETCHED": {
+      "actor_in_identity": false,
+      "actors": [
+        "tool"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "url",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "raw_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "http_status",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "fetched_at",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "wall_ms",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "SOURCE_INVALIDATED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "url",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "old_raw_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "new_raw_blob",
+          "required": true
+        }
+      ],
+      "identity": [
+        "url",
+        "old_raw_blob",
+        "new_raw_blob"
+      ],
+      "rules": [
+        "new_blob_differs_from_old"
+      ]
+    },
+    "STOP_REQUESTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "policy"
+      ],
+      "fields": [],
+      "identity": null,
+      "rules": []
+    },
+    "STOP_VETOED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "texts",
+          "name": "reasons",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": [
+        "at_least_one_reason"
+      ]
+    },
+    "TASK_OPENED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "question_text",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "config_hash",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "seed",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
+          "name": "versions",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "value",
+          "name": "parent",
+          "required": false
+        }
+      ],
+      "identity": null,
+      "rules": []
+    },
+    "TASK_SEALED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [],
+      "identity": null,
+      "rules": []
+    },
+    "TEXT_EXTRACTED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "raw_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "text_blob",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "extractor",
+          "required": true
+        }
+      ],
+      "identity": [
+        "raw_blob",
+        "extractor"
+      ],
+      "rules": []
+    },
+    "VIEW_RENDERED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "renderer",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "digest",
+          "name": "view_hash",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "tokens_est",
+          "required": true
+        },
+        {
+          "choices": [],
+          "kind": "count",
+          "name": "budget",
+          "required": true
+        }
+      ],
+      "identity": null,
+      "rules": []
+    }
+  }
+}

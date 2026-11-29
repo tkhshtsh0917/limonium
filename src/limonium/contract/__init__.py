@@ -17,26 +17,57 @@ from .ids import (
     text_claim_id,
 )
 from .normalize import UNICODE_VERSION, norm_v1
-
-CONTRACT_VERSION = 0
+from .ops import (
+    MAX_SCORE,
+    TIERS,
+    Entry,
+    Op,
+    OpValidationError,
+    actor_kind,
+    decode_entry,
+    encode_entry,
+    entry_line,
+    op_id,
+    parse_entry_line,
+)
+from .version import CONTRACT_VERSION
+from .vocabulary import ActorKind, Field, FieldKind, OpSpec, OpType, spec_of, vocabulary_document
 
 __all__ = [
     "CONTRACT_VERSION",
     "MAX_SAFE_INTEGER",
+    "MAX_SCORE",
+    "TIERS",
     "UNICODE_VERSION",
+    "ActorKind",
     "CanonicalEncodingError",
     "CanonicalValue",
+    "Entry",
+    "Field",
+    "FieldKind",
+    "Op",
+    "OpSpec",
+    "OpType",
+    "OpValidationError",
     "Span",
+    "actor_kind",
     "blob_id",
     "canonical_bytes",
+    "decode_entry",
     "digest_of",
+    "encode_entry",
+    "entry_line",
     "hypothesis_id",
     "is_digest",
     "keyed_claim_id",
     "norm_v1",
+    "op_id",
+    "parse_entry_line",
     "query_id",
     "question_id",
     "sha256_hex",
     "span_id",
+    "spec_of",
     "text_claim_id",
+    "vocabulary_document",
 ]
