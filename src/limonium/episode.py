@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from functools import singledispatchmethod
 
+from .calls import POLICY
 from .contract import (
     CanonicalValue,
     LogInvariantError,
@@ -249,7 +250,7 @@ class Episode:
 
     def _record_call(self, completion: Completion, context: str, output: bytes) -> None:
         body: dict[str, CanonicalValue] = {
-            "role": "policy",
+            "role": POLICY,
             "model": completion.model,
             "params_hash": digest_of(completion.params),
             "input_blob": blob_id(context.encode("utf-8")),

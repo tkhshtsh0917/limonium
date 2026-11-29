@@ -12,6 +12,7 @@ from collections import defaultdict, deque
 from collections.abc import Sequence
 from typing import cast
 
+from .calls import is_policy_call
 from .clocks import ManualClock
 from .contract import Entry, OpType, QuoteLimits, criteria_from, fold, state_hash
 from .episode import HARNESS, NO_SUCH_TOOL, Completion, Episode, EpisodeError, Harness
@@ -72,9 +73,7 @@ def replay(
     """
     ports = Ports(log=MemoryLog(), blobs=blobs, clock=ManualClock(), extractor=extractor or PlainText())
     episode = Episode.open(_spec(entries, blobs), ports, _harness(entries, blobs, renderer, exhaustion))
-    calls = [
-        entry.op for entry in entries if entry.op.type is OpType.MODEL_CALLED and entry.op.body["role"] == "policy"
-    ]
+    calls = [entry.op for entry in entries if is_policy_call(entry)]
     views = [entry.op for entry in entries if entry.op.type is OpType.VIEW_RENDERED]
 
     try:

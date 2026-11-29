@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import cast
 
+from ..calls import is_policy_call
 from ..contract import Entry, OpType
 from ..gates import CITED_NOT_CITABLE, CONFLICT_BLOCKING, REQUIRED_OPEN, UNKNOWN_REFERENCE
 from ..ports import TaskView
@@ -33,7 +34,7 @@ def step_lines(entry: Entry, view: TaskView, names: dict[str, str], shown: Calla
     def field(name: str) -> str:
         return cast(str, body[name])
 
-    if op.type is OpType.MODEL_CALLED and body["role"] == "policy":
+    if is_policy_call(entry):
         return [view.blobs.get(field("output_blob")).decode("utf-8")]
 
     if op.type is OpType.QUERY_ISSUED:

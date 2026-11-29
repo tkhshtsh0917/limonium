@@ -80,6 +80,7 @@ def objections(state: State, cited: Collection[str], exhausted: Collection[str])
         and state.questions[question_id].parent is not None
         and question_id not in exhausted
     ]
+
     rests_on = {state.claims[claim_id].for_question for claim_id in cited} - {None, *exhausted}
     standings = claim_standings(state)
     contested = [

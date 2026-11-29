@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from os.path import commonprefix
 from typing import cast
 
+from .calls import is_policy_call
 from .contract import Entry, OpType
 from .ports import BlobStore, TokenCounter
 
@@ -74,7 +75,6 @@ class Usage:
 
 
 DEFAULT_PRICES = Prices()
-_POLICY = "policy"
 
 
 def usage(
@@ -93,7 +93,7 @@ def usage(
     previous = ""
 
     for entry in entries:
-        if entry.op.type is OpType.MODEL_CALLED and entry.op.body["role"] == _POLICY:
+        if is_policy_call(entry):
             context = _text(blobs, entry, "input_blob")
             calls.append(
                 _call_cost(entry.op.step, previous, context, _text(blobs, entry, "output_blob"), prices, counter)

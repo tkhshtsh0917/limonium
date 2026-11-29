@@ -20,6 +20,7 @@ from itertools import takewhile
 from typing import Any, cast
 
 from ..accounting import DEFAULT_PRICES, ByteEstimate, Prices
+from ..calls import is_policy_call
 from ..contract import (
     CanonicalValue,
     ClaimStanding,
@@ -309,7 +310,7 @@ class Ledger:
     def _last_step(self, scene: _Scene, allowance: int) -> str:
         """Return what the model wrote last and what followed, with the documents cut down to ``allowance`` tokens."""
         entries = scene.view.entries
-        since = list(takewhile(lambda entry: not _is_policy_call(entry), reversed(entries)))
+        since = list(takewhile(lambda entry: not is_policy_call(entry), reversed(entries)))
 
         if len(since) == len(entries):
             return ""
@@ -330,10 +331,6 @@ class Ledger:
         terms = _search_terms(scene, last)
 
         return account(lambda text: excerpt(text, terms, next(allotted), self._counter))
-
-
-def _is_policy_call(entry: Entry) -> bool:
-    return entry.op.type is OpType.MODEL_CALLED and entry.op.body["role"] == "policy"
 
 
 def _section(title: str, lines: Sequence[str]) -> str:

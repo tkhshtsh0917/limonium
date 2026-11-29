@@ -12,6 +12,7 @@ from dataclasses import replace
 from typing import cast
 
 from .accounting import Usage
+from .calls import is_policy_call
 from .contract import CanonicalValue, Entry, OpType, blob_id, canonical_bytes, fold
 from .episode import HARNESS
 from .ports import BlobStore, Exhaustion, Renderer, TaskView
@@ -44,7 +45,7 @@ def trajectory(
     for entry in entries:
         op, body, step = entry.op, entry.op.body, entry.op.step
 
-        if op.type is not OpType.MODEL_CALLED or body["role"] != "policy":
+        if not is_policy_call(entry):
             continue
 
         if step not in reward_of or step not in cost_of:
