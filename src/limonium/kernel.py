@@ -126,9 +126,8 @@ class Kernel:
             BlobNotFound: if the task's configuration is not in the blob store.
         """
         state = fold(ports.log.entries())
-        config = json.loads(ports.blobs.get(state.opening.config_hash))
 
-        return cls(state, ports, QuoteLimits(**config["quote_limits"]))
+        return cls(state, ports, quote_limits_of(state, ports.blobs))
 
     @property
     def state(self) -> State:
@@ -276,6 +275,17 @@ class Kernel:
     def reject(self, kind: str, reason_code: str, detail: Mapping[str, CanonicalValue]) -> None:
         """Record that a proposal of ``kind`` was rejected, and why."""
         self.record(OpType.PROPOSAL_REJECTED, KERNEL, {"kind": kind, "reason_code": reason_code, "detail": detail})
+
+
+def quote_limits_of(state: State, blobs: BlobStore) -> QuoteLimits:
+    """Return the limits on quotes that the task of ``state`` was opened with.
+
+    Raises:
+        BlobNotFound: if the task's configuration is not in ``blobs``.
+    """
+    config = json.loads(blobs.get(state.opening.config_hash))
+
+    return QuoteLimits(**config["quote_limits"])
 
 
 def _limits_value(limits: QuoteLimits) -> dict[str, CanonicalValue]:
