@@ -38,6 +38,17 @@ def test_the_oldest_steps_are_left_out_when_the_budget_is_exceeded() -> None:
     assert ByteEstimate().count(context) <= head + 30
 
 
+def test_a_context_that_just_fits_its_budget_keeps_every_step() -> None:
+    unbounded = open_episode()
+    take(unbounded, "First thoughts.", "Second thoughts.")
+    whole = unbounded.context()
+
+    episode = open_episode(budget=ByteEstimate().count(whole))
+    take(episode, "First thoughts.", "Second thoughts.")
+
+    assert episode.context() == whole
+
+
 def test_the_last_step_is_shown_even_when_it_alone_exceeds_the_budget() -> None:
     episode = open_episode(budget=10)
 

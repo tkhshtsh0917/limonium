@@ -7,7 +7,7 @@ from collections.abc import Callable
 import pytest
 from op_examples import CLAIM, FIRST_CLAIM, SECOND_CLAIM, SPAN, digest, op_with, op_without
 
-from limonium.contract import MAX_SAFE_INTEGER, Op, OpType, OpValidationError
+from limonium.contract import MAX_SAFE_INTEGER, MAX_SCORE, Op, OpType, OpValidationError
 
 
 def criteria(**changes: object) -> dict[str, object]:
@@ -33,6 +33,9 @@ BODY_VIOLATIONS: list[tuple[str, Callable[[], Op]]] = [
     ("text with a lone surrogate", lambda: op_with(OpType.CLAIM_RETRACTED, reason_text="\ud800")),
     ("span with an extra member", lambda: op_with(OpType.LINK_ANCHORED, span={**SPAN, "note": "x"})),
     ("span with an empty range", lambda: op_with(OpType.LINK_ANCHORED, span={**SPAN, "end": 10})),
+    ("span with a start that is a string", lambda: op_with(OpType.LINK_ANCHORED, span={**SPAN, "start": "10"})),
+    ("span with an end that is a string", lambda: op_with(OpType.LINK_ANCHORED, span={**SPAN, "end": "42"})),
+    ("span with a boolean start", lambda: op_with(OpType.LINK_ANCHORED, span={**SPAN, "start": True})),
     ("digests out of order", lambda: op_with(OpType.CONFLICT_RESOLVED, claims=[SECOND_CLAIM, FIRST_CLAIM])),
     ("repeated digest", lambda: op_with(OpType.ANSWER_COMMITTED, cited=[CLAIM, CLAIM])),
     ("string where a list is expected", lambda: op_with(OpType.ANSWER_COMMITTED, cited=CLAIM)),
@@ -41,6 +44,8 @@ BODY_VIOLATIONS: list[tuple[str, Callable[[], Op]]] = [
     ("value with a float inside", lambda: op_with(OpType.PROPOSAL_REJECTED, detail={"score": 0.5})),
     ("veto without a reason", lambda: op_with(OpType.STOP_VETOED, reasons=[])),
     ("reasons out of order", lambda: op_with(OpType.STOP_VETOED, reasons=["b", "a"])),
+    ("reason that is empty", lambda: op_with(OpType.STOP_VETOED, reasons=[""])),
+    ("reason that is not a string", lambda: op_with(OpType.STOP_VETOED, reasons=[7])),
     ("pair with the larger claim first", lambda: op_with(OpType.CLAIMS_EQUATED, a=SECOND_CLAIM, b=FIRST_CLAIM)),
     ("pair of one claim", lambda: op_with(OpType.CLAIMS_DISTINGUISHED, a=FIRST_CLAIM, b=FIRST_CLAIM)),
     ("kept claim outside the conflict", lambda: op_with(OpType.CONFLICT_RESOLVED, kept=[digest("9")])),
@@ -66,3 +71,8 @@ BODY_VIOLATIONS: list[tuple[str, Callable[[], Op]]] = [
 def test_a_body_that_breaks_the_vocabulary_is_rejected(build: Callable[[], Op]) -> None:
     with pytest.raises(OpValidationError):
         build()
+
+
+@pytest.mark.parametrize("score", [0, MAX_SCORE], ids=["the lowest", "the highest"])
+def test_a_score_may_be_the_lowest_and_the_highest(score: int) -> None:
+    assert op_with(OpType.LINK_JUDGED, score=score).body["score"] == score

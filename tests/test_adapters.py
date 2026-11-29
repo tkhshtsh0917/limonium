@@ -69,6 +69,14 @@ def test_a_manual_clock_moves_only_when_it_is_advanced() -> None:
     assert (before, clock.now_ms()) == (1_000, 1_250)
 
 
+def test_a_manual_clock_may_stand_still() -> None:
+    clock = ManualClock(1_000)
+
+    clock.advance(0)
+
+    assert clock.now_ms() == 1_000
+
+
 def test_a_manual_clock_does_not_go_back() -> None:
     with pytest.raises(ValueError):
         ManualClock().advance(-1)
