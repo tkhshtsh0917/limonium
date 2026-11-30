@@ -1,0 +1,38 @@
+# Changelog
+
+What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
+
+## 0.1.0 (unreleased)
+
+The first version: a harness for reinforcement-learning experiments. A task runs in memory in one process, can be branched at any point, and leaves a log from which its rewards and costs are computed.
+
+### What it holds
+
+- The contract, version 0: the encoding of ops, the identifiers, the invariants of a log, the rules that derive the standing of claims and questions, and the anchoring of quotes, with [conformance data](conformance/v0/README.md) for implementations in other languages.
+- The kernel, the single writer of a task's log, with in-memory stores and forks.
+- Episodes, which carry a task forward step by step without calling a model themselves, and the rules for when an answer ends a task.
+- Two renderers: a plain baseline, and a ledger whose choices can each be switched for a plain alternative.
+- Accounting, rewards, trajectories and replay, all computed from the log.
+
+The [README](README.md#what-is-implemented) describes each of these.
+
+### Names a log records
+
+| Name | What it names |
+| --- | --- |
+| Contract version `0` | How ops are encoded and how state is derived from them. A draft: it may change before it is frozen, and a later version need not read a log written under the draft |
+| `tags@2` | The format in which a model's output is read |
+| `append_only@0`, `ledger@0` | The renderers, with the guide they show a model |
+
+From this version on, a change to what the parser reads or to what a renderer writes gets a new name, so that a log tells what it was written with.
+
+### Known limits
+
+- Nothing is persisted. Local persistence, checkpoints and recovery are planned for 0.2.0.
+- There is no judge. A claim can be cited on a quote that was anchored in a stored text (`required_tier=0`); the contract has verdicts of judges, but nothing in this version gives one.
+- With a model as the policy, the harness was measured on a small scale only: one model (Qwen3.5-4B, quantized to 4 bits, served by llama.cpp), three questions over six documents. The guide was revised once on what these runs showed, so it has been tried against this model alone. What the runs showed:
+  - A question that needs two hops was rarely answered, and a question the documents do not answer drew a wrong answer in about a third of the runs. Both were measured with the guide as it stood one small revision before this version.
+  - With thinking switched on, about four in ten outputs were cut off at the limit of 2,048 tokens or never closed their thinking. Nothing is read from thinking, closed or not, so an output that ends inside its thinking proposes nothing. The guide of this version was measured with thinking switched off only.
+  - A model cites names it gave to claims in an earlier output, although a name holds for one output.
+- `usage` charges a model call by what its context shares with the context before it. The llama.cpp server, given contexts wrapped in a chat template, reused about 500 tokens fewer per call than that. `reported_usage` bills by what the server reported; where costs are compared, report both.
+- The number of output tokens counted from the recorded text can differ from the number the server reports. Where the cause was found, the model had spelled out `<think>` or `</think>` in ordinary tokens.

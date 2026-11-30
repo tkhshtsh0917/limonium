@@ -13,6 +13,8 @@ Early development. Nothing is released and every interface may change.
 
 What exists today is listed under [What is implemented](#what-is-implemented). The rest of this document describes the design the project is working towards.
 
+What each version holds, and what is known not to work in it, is in the [changelog](CHANGELOG.md).
+
 ## Idea
 
 An agent that searches for information has to keep track of what it has found, what supports it and what is still open. limonium keeps that state outside the model and rebuilds the model's context from it at every step.
