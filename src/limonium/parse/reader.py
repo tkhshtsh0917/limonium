@@ -20,12 +20,11 @@ from .proposals import (
     Search,
     Unparsed,
 )
+from .thinking import THINKING
 
 PARSER = "tags@2"
 
 _TAGS = "note|question|close|retract|hypothesis|dead_end|search|open|answer"
-# Thinking runs to where it is closed, or to the end of an output that was cut off before that.
-_THINKING = re.compile(r"<think>.*?(?:</think\s*>|\Z)", re.DOTALL)
 _ELEMENT = re.compile(
     rf"<(?P<tag>{_TAGS})(?P<attributes>(?:\s+\w+=\"[^\"]*\")*)\s*(?:/>|>(?P<content>.*?)</(?P=tag)\s*>)",
     re.DOTALL,
@@ -42,7 +41,7 @@ EMPTY = "empty_element"
 
 def parse(output: str) -> list[Proposal]:
     """Return what ``output`` proposes, in the order it proposes it."""
-    visible = _THINKING.sub(_blank, output)
+    visible = THINKING.sub(_blank, output)
     found: list[tuple[int, Proposal]] = []
 
     for match in _ELEMENT.finditer(visible):

@@ -14,6 +14,8 @@ What each version holds, the names a log records for what wrote it, and what is 
 - The settings of every model call are stored as a blob under the digest the log already records, so they can be read back. A replay gives the policy the settings it recorded.
 - Accounting: `Usage.helpers` holds the calls of models other than the policy, and `Usage.total_cost` adds them to the policy's. `Usage.calls` and `Usage.cost` are the policy's as before.
 - The renderer `append_only@1` names the parts of the question at the head of every context. `append_only@0` did not, so a model it carried could not tell what an answer was held back for.
+- The renderer `evolving_report@0`: the model rewrites a report of what it found in every step, and each context holds the guide with a request for the report (`REPORT_GUIDE`), the question with its parts, the latest report and the last step. The parser does not read `<report>`, so a report proposes nothing.
+- `outside_thinking` in `limonium.parse` returns an output without the thinking that the parser sets aside.
 - `Completion` is defined in `limonium.ports`, next to `Advice` and the advisers; it is still exported where it was.
 
 ## 0.1.0 (2026-12-01)

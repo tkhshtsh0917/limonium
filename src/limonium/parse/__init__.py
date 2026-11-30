@@ -23,6 +23,7 @@ from .proposals import (
     Unparsed,
 )
 from .reader import EMPTY, MALFORMED, MISSING_ATTRIBUTE, PARSER, parse
+from .thinking import outside_thinking
 
 __all__ = [
     "Answer",
@@ -41,5 +42,6 @@ __all__ = [
     "Retract",
     "Search",
     "Unparsed",
+    "outside_thinking",
     "parse",
 ]

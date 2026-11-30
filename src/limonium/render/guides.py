@@ -66,9 +66,9 @@ STANDARD_GUIDE: Guide = _StandardGuide()
 NO_GUIDE: Guide = TextGuide("none", "")
 
 
-def guided_name(name: str, shown: Guide) -> str:
-    """Return the name of a renderer called ``name`` that shows the guide ``shown``."""
-    return name if shown is STANDARD_GUIDE else f"{name}+guide:{shown.name}"
+def guided_name(name: str, shown: Guide, usual: Guide = STANDARD_GUIDE) -> str:
+    """Return the name of a renderer called ``name`` that shows the guide ``shown`` instead of its ``usual`` one."""
+    return name if shown is usual else f"{name}+guide:{shown.name}"
 
 
 def head(shown: Guide, view: TaskView) -> str:
