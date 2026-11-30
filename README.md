@@ -23,6 +23,76 @@ An agent that searches for information has to keep track of what it has found, w
 - **Status is derived.** Whether a claim is supported is computed from the recorded links and judgments. A model cannot mark its own claim as verified.
 - **Every mechanism can be switched off.** Tokens, calls and time are recorded as ops, so variants can be compared at an equal budget on the same log.
 
+## Usage
+
+limonium is installed from this repository; it is not published to a package index. It needs Python 3.11 or later and nothing else.
+
+```bash
+pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.1.0"
+```
+
+Counting tokens with a model's own tokenizer needs the extra: write `limonium[tokenizers]` in place of `limonium`.
+
+An episode carries one task forward step by step. It renders a context, you call your model with it, and you hand back what the model wrote. The episode never calls a model itself, so a training loop keeps control of generation. Below, a script stands in for the model:
+
+```python
+from limonium import Completion, Episode, Fetched, Harness, MemoryBlobStore, MemoryLog, Ports, SystemClock, TaskSpec
+from limonium.contract import Criteria
+from limonium.render import Ledger
+from limonium.rewards import Labels, Weights, exact_match, rewards
+
+DOCUMENT = "The Velmora bridge was opened in 1932, after four years of work."
+
+
+class Archive:
+    """A search tool. This one finds the same document whatever it is asked."""
+
+    name = "archive@1"
+
+    def search(self, query: str) -> list[Fetched]:
+        return [Fetched(self.name, "https://example.org/bridge", "example.org", DOCUMENT.encode())]
+
+
+# What a model writes, step by step. A training loop calls its model with the context instead.
+outputs = iter(
+    [
+        '<search question="q1">Velmora bridge opened</search>',
+        '<note question="q1" as="n1">The Velmora bridge was opened in 1932.'
+        "<support>The Velmora bridge was opened in 1932</support></note>"
+        '<answer cites="n1">1932</answer>',
+    ]
+)
+
+ports = Ports(log=MemoryLog(), blobs=MemoryBlobStore(), clock=SystemClock())
+task = TaskSpec("task-1", "When was the Velmora bridge opened?", Criteria(required_tier=0, min_sources=1))
+episode = Episode.open(task, ports, Harness(search=Archive(), renderer=Ledger()))
+
+while not episode.done:
+    context = episode.context()
+    episode.step(Completion(text=next(outputs), model="script@1"))
+
+answer = episode.kernel.state.answer
+assert answer is not None
+
+weights = Weights(outcome=10, searches=-1)
+earned = rewards(episode.kernel.entries(), ports.blobs, weights, Labels(grade=exact_match("1932")))
+
+print(ports.blobs.get(answer.answer_blob).decode())
+print([step.reward for step in earned])
+```
+
+```text
+1932
+[-1, 10]
+```
+
+The first step searched, which the weights charge for. The second noted a claim with the words of the document that support it and answered; the answer was committed because the claim it cites could be cited, and it earned the weight of a right answer.
+
+- Every context opens with a guide to the format a model writes in. The same text is given by `guide` in `limonium.render`.
+- `episode.fork()` returns an episode that continues from the same point on its own, so several continuations can be tried from one state.
+- Nothing about a reward or a cost is stored: `limonium.rewards` and `limonium.accounting` compute them from the log, for any weights and prices, after the fact.
+- `limonium.trajectory` writes a task out as JSON Lines, one record for every step. `limonium.replay` carries a recorded task out again from its log, without the model and without the tools.
+
 ## What is implemented
 
 - The project scaffold: a locked development environment, local checks and CI.
