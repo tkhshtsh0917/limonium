@@ -94,6 +94,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - `episode.fork()` returns an episode that continues from the same point on its own, so several continuations can be tried from one state.
 - Nothing about a reward or a cost is stored: `limonium.rewards` and `limonium.accounting` compute them from the log, for any weights and prices, after the fact.
 - `limonium.trajectory` writes a task out as JSON Lines, one record for every step. `limonium.replay` carries a recorded task out again from its log, without the model and without the tools.
+- `limonium.local` writes a task to a directory and reads it back, so that what a run recorded outlives the process.
 
 ## What is implemented
 
@@ -113,6 +114,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - Rewards: what each step earned, computed from the log as a weighted sum of terms — the grade of the answer, known evidence that comes to be quoted, how far the task moved forward, cost, searches, repeated searches, and stops that were turned down. A weight of zero switches a term off, and the rewards of a prefix of a log are the first rewards of the whole log.
 - Trajectories: a task written out as JSON Lines, one record for every step, with the context, the model's output, the reward and its terms, and the cost. The contexts of a log can be rendered again from the log and checked against what was recorded.
 - Replay: a recorded task is carried out again from its log and blobs alone, without a model and without the tools, and must arrive at the same state and the same contexts.
+- Tasks on local disk: a task is written to a directory under a name its writer gives, with its blobs kept once for all tasks under the same root, and read back with every part checked against its manifest. Writing a task again adds only what is new, as the next generation.
 - [Conformance data](conformance/v0/README.md) that pins the contract down for implementations in other languages: the vocabulary, logs with the state they establish, logs that must be rejected, and anchoring vectors.
 
 ## Development

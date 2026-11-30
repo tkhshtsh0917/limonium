@@ -30,6 +30,7 @@ def test_every_module_the_usage_names_can_be_imported() -> None:
 
     assert named == {
         "limonium.accounting",
+        "limonium.local",
         "limonium.render",
         "limonium.replay",
         "limonium.rewards",

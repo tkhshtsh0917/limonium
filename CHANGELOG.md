@@ -2,6 +2,12 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
+## 0.2.0 (unreleased)
+
+### What is new so far
+
+- `limonium.local`: a task is written to a directory and read back. Blobs are kept once under a root that several tasks share; each task has segments of its log and a manifest for each generation, in the format `limonium-task@1`. Reading back checks every segment and blob against the manifest, and the log against the state it names.
+
 ## 0.1.0 (2026-12-01)
 
 The first version: a harness for reinforcement-learning experiments. A task runs in memory in one process, can be branched at any point, and leaves a log from which its rewards and costs are computed.
