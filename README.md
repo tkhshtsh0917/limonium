@@ -90,7 +90,7 @@ print([step.reward for step in earned])
 
 The first step searched, which the weights charge for. The second noted a claim with the words of the document that support it and answered; the answer was committed because the claim it cites could be cited, and it earned the weight of a right answer.
 
-- Every context opens with a guide to the format a model writes in. The same text is given by `guide` in `limonium.render`.
+- Every context opens with a guide to the format a model writes in. The same text is given by `guide` in `limonium.render`. A renderer can show another guide instead, given as text (`TextGuide`), or none (`NO_GUIDE`); its name then says which.
 - `episode.fork()` returns an episode that continues from the same point on its own, so several continuations can be tried from one state.
 - Nothing about a reward or a cost is stored: `limonium.rewards` and `limonium.accounting` compute them from the log, for any weights and prices, after the fact.
 - `limonium.trajectory` writes a task out as JSON Lines, one record for every step. `limonium.replay` carries a recorded task out again from its log, without the model and without the tools.
@@ -112,6 +112,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - Accounting: what a task cost, computed from its log. A model call is charged by what its context shares with the context before it, so the cost of rewriting a context shows up in the bill. A second bill takes the tokens as the side that ran the model reported them, for setups whose cache does not keep that promise.
 - Counting tokens with a model's own tokenizer file, as the optional extra `limonium[tokenizers]`. The estimate used by default needs nothing, and is off by a different amount for prose than for markup.
 - Rewards: what each step earned, computed from the log as a weighted sum of terms — the grade of the answer, known evidence that comes to be quoted, how far the task moved forward, cost, searches, repeated searches, and stops that were turned down. A weight of zero switches a term off, and the rewards of a prefix of a log are the first rewards of the whole log.
+- Guides: every renderer opens a context with the standard guide to the output format, with another guide given as text, or with none. A renderer that does not show the standard guide adds the guide's name to its own, so a log tells which guide its contexts began with.
 - Trajectories: a task written out as JSON Lines, one record for every step, with the context, the model's output, the reward and its terms, and the cost. The contexts of a log can be rendered again from the log and checked against what was recorded.
 - Replay: a recorded task is carried out again from its log and blobs alone, without a model and without the tools, and must arrive at the same state and the same contexts.
 - Tasks on local disk: a task is written to a directory under a name its writer gives, with its blobs kept once for all tasks under the same root, and read back with every part checked against its manifest. Writing a task again adds only what is new, as the next generation.

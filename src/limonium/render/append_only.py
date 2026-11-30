@@ -10,31 +10,31 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from ..accounting import ByteEstimate
-from ..kernel import quote_limits_of
 from ..ports import Rendered, TaskView, TokenCounter
 from ..symbols import Symbols
-from .guide import guide
+from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .history import step_lines
 
 
 class AppendOnly:
     """Shows the whole history in the order it happened, dropping the oldest steps when it must."""
 
-    def __init__(self, counter: TokenCounter | None = None) -> None:
+    def __init__(self, counter: TokenCounter | None = None, guide: Guide = STANDARD_GUIDE) -> None:
         self._counter = counter or ByteEstimate()
-        self.name = f"append_only@0+{self._counter.name}"
+        self._guide = guide
+        self.name = guided_name(f"append_only@0+{self._counter.name}", guide)
 
     def render(self, view: TaskView, budget: int) -> Rendered:
         """Return the history of ``view`` within ``budget`` tokens, if dropping old steps can reach it."""
-        head = f"{guide(quote_limits_of(view.state, view.blobs))}\nQuestion: {view.state.opening.question_text}\n"
+        start = head(self._guide, view)
         steps = list(_steps(view))
         omitted = 0
 
-        while len(steps) > 1 and self._counter.count(_join(head, omitted, steps)) > budget:
+        while len(steps) > 1 and self._counter.count(_join(start, omitted, steps)) > budget:
             steps.pop(0)
             omitted += 1
 
-        text = _join(head, omitted, steps)
+        text = _join(start, omitted, steps)
 
         return Rendered(text, self._counter.count(text))
 

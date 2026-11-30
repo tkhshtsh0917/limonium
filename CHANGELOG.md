@@ -7,6 +7,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 ### What is new so far
 
 - `limonium.local`: a task is written to a directory and read back. Blobs are kept once under a root that several tasks share; each task has segments of its log and a manifest for each generation, in the format `limonium-task@1`. Reading back checks every segment and blob against the manifest, and the log against the state it names.
+- Guides: a renderer can open a context with another guide given as text (`TextGuide`), or with none (`NO_GUIDE`), instead of the standard one. Such a renderer adds `+guide:` and the guide's name to its own name; with the standard guide, the names stay as they were.
 
 ## 0.1.0 (2026-12-01)
 
