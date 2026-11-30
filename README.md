@@ -95,6 +95,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - Nothing about a reward or a cost is stored: `limonium.rewards` and `limonium.accounting` compute them from the log, for any weights and prices, after the fact.
 - `limonium.trajectory` writes a task out as JSON Lines, one record for every step. `limonium.replay` carries a recorded task out again from its log, without the model and without the tools.
 - `limonium.local` writes a task to a directory and reads it back, so that what a run recorded outlives the process.
+- `limonium.corpus` turns a fixed set of documents into a search tool and a fetch tool.
 - `carry_out` in `limonium.episode` gives a policy the context of each step until the episode ends. `limonium.llama` is such a policy for a model behind a server compatible with llama.cpp's `llama-server`.
 
 ## What is implemented
@@ -118,6 +119,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - Rewards: what each step earned, computed from the log as a weighted sum of terms — the grade of the answer, known evidence that comes to be quoted, how far the task moved forward, cost, searches, repeated searches, and stops that were turned down. A weight of zero switches a term off, and the rewards of a prefix of a log are the first rewards of the whole log.
 - Guides: every renderer opens a context with the standard guide to the output format, with another guide given as text, or with none. A renderer that does not show the standard guide adds the guide's name to its own, so a log tells which guide its contexts began with.
 - Trajectories: a task written out as JSON Lines, one record for every step, with the context, the model's output, the reward and its terms, and the cost. The contexts of a log can be rendered again from the log and checked against what was recorded.
+- A fixed corpus as tools: a search ranked by BM25 in the full-text index of SQLite that comes with Python, with words or with trigrams for languages such as Japanese, and a fetch by URL. The search is deterministic for a given version of SQLite, which its name records.
 - A policy for a model behind a server compatible with llama.cpp's `llama-server`, with the standard library only. The server applies its chat template; the opening that the template writes of the model's turn, such as `<think>`, is put back in front of the output; the tokens read from the server's cache are those it evaluated less those it computed anew.
 - Replay: a recorded task is carried out again from its log and blobs alone, without a model and without the tools, and must arrive at the same state and the same contexts.
 - Tasks on local disk: a task is written to a directory under a name its writer gives, with its blobs kept once for all tasks under the same root, and read back with every part checked against its manifest. Writing a task again adds only what is new, as the next generation.
