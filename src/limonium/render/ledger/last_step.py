@@ -8,13 +8,13 @@ from typing import cast
 
 from ...calls import is_policy_call
 from ...contract import Entry, OpType
+from ...ports import TokenCounter
 from ..excerpt import excerpt, shares
 from ..history import document_text, step_lines, whole
 from .scene import Scene, section
-from .setup import Setup
 
 
-def last_step(setup: Setup, scene: Scene, allowance: int) -> str:
+def last_step(counter: TokenCounter, scene: Scene, allowance: int) -> str:
     """Return what the model wrote last and what followed, with the documents cut down to ``allowance`` tokens."""
     entries = scene.view.entries
     since = list(takewhile(lambda entry: not is_policy_call(entry), reversed(entries)))
@@ -30,14 +30,14 @@ def last_step(setup: Setup, scene: Scene, allowance: int) -> str:
 
         return section("Last step", lines)
 
-    if setup.counter.count(account(whole)) <= allowance:
+    if counter.count(account(whole)) <= allowance:
         return account(whole)
 
-    sizes = [setup.counter.count(document_text(scene.view, raw_blob)) for raw_blob in fetched]
-    allotted = iter(shares(sizes, allowance - setup.counter.count(account(lambda _: ""))))
+    sizes = [counter.count(document_text(scene.view, raw_blob)) for raw_blob in fetched]
+    allotted = iter(shares(sizes, allowance - counter.count(account(lambda _: ""))))
     terms = _search_terms(scene, last)
 
-    return account(lambda text: excerpt(text, terms, next(allotted), setup.counter))
+    return account(lambda text: excerpt(text, terms, next(allotted), counter))
 
 
 def _search_terms(scene: Scene, last: Sequence[Entry]) -> list[str]:

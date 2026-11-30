@@ -46,7 +46,7 @@ class Ledger:
         concluded = {claim for question in closed for claim in scene.closing_claims(question)}
         start = head(self._guide, view)
         working = working_part(setup, scene, concluded, budget * _QUOTES_PERCENT // 100)
-        last = last_step(setup, scene, budget * _OBSERVATION_PERCENT // 100)
+        last = last_step(setup.counter, scene, budget * _OBSERVATION_PERCENT // 100)
 
         def fits(settled: str) -> bool:
             return setup.counter.count(start + settled + working + last) <= budget
