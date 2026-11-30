@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, cast
 from ..criteria import criteria_from
 from ..ids import hypothesis_id, keyed_claim_id, query_id, question_id, text_claim_id
 from .errors import OpValidationError
+from .purposes import PURPOSE_RULES
 
 if TYPE_CHECKING:
     from .model import Op
@@ -104,4 +105,5 @@ RULES: dict[str, Callable[[Op], None]] = {
     "at_least_one_candidate": _at_least_one_candidate,
     "at_least_one_reason": _at_least_one_reason,
     "new_blob_differs_from_old": _new_blob_differs_from_old,
+    **PURPOSE_RULES,
 }

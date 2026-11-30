@@ -9,6 +9,8 @@ from limonium.contract import OpType
 
 URL = "https://example.org/a"
 OTHER_URL = "https://other.example/b"
+# What makes the example of a model call a call of a helper: an adviser asked about a stop.
+ADVICE = {"role": "helper", "purpose": "advice.stop"}
 
 
 def story() -> Log:
@@ -56,6 +58,7 @@ def story() -> Log:
 
     log.next_step()
     log.request_stop()
+    log.record(OpType.MODEL_CALLED, "kernel", {**EXAMPLES[OpType.MODEL_CALLED][1], **ADVICE})
     log.veto()
     log.request_stop()
     log.checkpoint()

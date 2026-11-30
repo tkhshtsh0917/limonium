@@ -207,7 +207,7 @@ SPECS = (
         OpType.MODEL_CALLED,
         actors=_KERNEL,
         fields=(
-            _choice("role", "policy", "judge", "extractor"),
+            _choice("role", "policy", "judge", "extractor", "helper"),
             _text("model"),
             _digest("params_hash"),
             _digest("input_blob"),
@@ -216,7 +216,9 @@ SPECS = (
             _count("tokens_cached"),
             _count("tokens_out"),
             _count("wall_ms"),
+            _optional(_text("purpose")),
         ),
+        rules=("purpose_is_a_dotted_name", "helper_states_its_purpose"),
     ),
     OpSpec(
         OpType.VIEW_RENDERED,

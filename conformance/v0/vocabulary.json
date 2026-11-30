@@ -455,7 +455,8 @@
           "choices": [
             "policy",
             "judge",
-            "extractor"
+            "extractor",
+            "helper"
           ],
           "kind": "choice",
           "name": "role",
@@ -508,10 +509,19 @@
           "kind": "count",
           "name": "wall_ms",
           "required": true
+        },
+        {
+          "choices": [],
+          "kind": "text",
+          "name": "purpose",
+          "required": false
         }
       ],
       "identity": null,
-      "rules": []
+      "rules": [
+        "purpose_is_a_dotted_name",
+        "helper_states_its_purpose"
+      ]
     },
     "PROPOSAL_REJECTED": {
       "actor_in_identity": false,
