@@ -19,6 +19,11 @@ ADVICE = "advice"
 ADVISER = "adviser"
 STOP_ADVICE = "stop"
 SEARCH_ADVICE = "search"
+# The role of a writer of notes, and what the recorded settings of its call add: what it wrote, and who wrote it.
+EXTRACTOR = "extractor"
+WRITTEN = "written"
+WRITER = "writer"
+STATE_NOTES = "state"
 
 
 def is_policy_call(entry: Entry) -> bool:

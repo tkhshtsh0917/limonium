@@ -8,10 +8,11 @@ from collections.abc import Sequence
 from typing import cast
 
 from ..contract import Entry, OpType, QuoteLimits, criteria_from
-from ..episode import ADVISERS, HARNESS, NO_SUCH_TOOL, Harness
+from ..episode import ADVISERS, HARNESS, NO_SUCH_TOOL, STATE_WRITER, Harness
 from ..kernel import TaskSpec
 from ..ports import BlobStore, Exhaustion, Fetched, Renderer
 from .advisers import recorded_advisers
+from .notes import recorded_writer
 from .tools import RecordedFetch, RecordedSearch
 
 
@@ -50,6 +51,7 @@ def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Rende
         max_vetoes=limits["max_vetoes"],
         exhaustion=exhaustion,
         advisers=recorded_advisers(entries, blobs, limits.get(ADVISERS, {})),
+        state_writer=recorded_writer(entries, blobs, limits.get(STATE_WRITER)),
     )
 
 

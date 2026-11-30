@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
-from ..calls import ADVICE, ADVISER, JUDGE, POLICY
+from ..calls import ADVICE, ADVISER, EXTRACTOR, JUDGE, POLICY, STATE_NOTES, WRITER, WRITTEN
 from ..contract import CanonicalValue, OpType, blob_id, canonical_bytes
 from ..kernel import KERNEL, Kernel
 from ..ports import Advice, Completion, TaskView
@@ -48,6 +48,15 @@ def record_advice(kernel: Kernel, kind: str, adviser: str, advice: Advice) -> No
     output = completion.text.encode("utf-8", errors="replace")
 
     _record(kernel, JUDGE, completion, kernel.blobs.put(advice.prompt.encode("utf-8")), output, params)
+
+
+def record_notes(kernel: Kernel, writer: str, notes: Advice) -> None:
+    """Record the notes ``writer`` wrote, as a call of an extractor whose settings say so."""
+    completion = notes.completion
+    params = {**completion.params, WRITTEN: STATE_NOTES, WRITER: writer}
+    output = completion.text.encode("utf-8", errors="replace")
+
+    _record(kernel, EXTRACTOR, completion, kernel.blobs.put(notes.prompt.encode("utf-8")), output, params)
 
 
 def _record(

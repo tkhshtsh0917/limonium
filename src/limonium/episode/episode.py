@@ -6,7 +6,7 @@ from ..kernel import Kernel, Ports, TaskSpec
 from ..parse import parse
 from ..ports import Clock, Completion
 from .applying import apply
-from .exchange import record_call, render_context
+from .exchange import record_call, record_notes, render_context
 from .harness import EpisodeError, Harness
 from .opening import open_task
 from .turn import Turn
@@ -75,6 +75,9 @@ class Episode:
 
         if turn.answered or self._kernel.step >= self._harness.max_steps:
             self._kernel.seal()
+        elif self._harness.state_writer is not None:
+            writer = self._harness.state_writer
+            record_notes(self._kernel, writer.name, writer.write(turn.view()))
 
     def fork(self) -> Episode:
         """Return an episode that continues from this point on its own, with the same tools."""

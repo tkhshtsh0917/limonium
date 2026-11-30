@@ -1,4 +1,4 @@
-"""What a model hands back, and the advisers that a harness may ask about a stop or a search."""
+"""What a model hands back, the advisers that a harness may ask about a stop or a search, and the writer of notes."""
 
 from __future__ import annotations
 
@@ -60,4 +60,17 @@ class SearchAdviser(Protocol):
 
     def advise(self, view: TaskView, query: str, question: str | None) -> Advice:
         """Advise on searching for ``query``, for the question ``question`` if the search names one."""
+        ...
+
+
+class StateWriter(Protocol):
+    """Writes, after a step, what the task has found out and what is still open. Its notes may be shown to the policy."""
+
+    @property
+    def name(self) -> str:
+        """The writer's name and version, as in ``beliefs@1``."""
+        ...
+
+    def write(self, view: TaskView) -> Advice:
+        """Return the notes on ``view``, as the text the writer's model was given and what it returned."""
         ...

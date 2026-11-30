@@ -12,7 +12,7 @@ from ..ports import Completion
 from .driving import Policy, carry_out
 from .episode import Episode
 from .harness import Advisers, EpisodeError, Harness
-from .names import ADVISERS, AFTER_ANSWER, HARNESS, NO_SUCH_TOOL, OUTPUT, SOURCE_NOT_FOUND
+from .names import ADVISERS, AFTER_ANSWER, HARNESS, NO_SUCH_TOOL, OUTPUT, SOURCE_NOT_FOUND, STATE_WRITER
 
 __all__ = [
     "ADVISERS",
@@ -21,6 +21,7 @@ __all__ = [
     "NO_SUCH_TOOL",
     "OUTPUT",
     "SOURCE_NOT_FOUND",
+    "STATE_WRITER",
     "Advisers",
     "Completion",
     "Episode",

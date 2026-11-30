@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..gates import RateDetection
-from ..ports import Exhaustion, FetchTool, Renderer, SearchAdviser, SearchTool, StopAdviser
+from ..ports import Exhaustion, FetchTool, Renderer, SearchAdviser, SearchTool, StateWriter, StopAdviser
 
 
 class EpisodeError(RuntimeError):
@@ -26,7 +26,8 @@ class Harness:
 
     `max_vetoes` is how often a stop is turned down for what is still pending before an answer is
     let through as it is. `exhaustion` tells for which questions the search has run dry. `advisers`
-    are asked about stops and searches; what they say is recorded and changes nothing.
+    are asked about stops and searches; what they say is recorded and changes nothing. `state_writer`
+    writes notes on the task after every step that does not end it; a renderer may show them.
     """
 
     search: SearchTool
@@ -37,3 +38,4 @@ class Harness:
     max_vetoes: int = 2
     exhaustion: Exhaustion = field(default_factory=RateDetection)
     advisers: Advisers = field(default_factory=Advisers)
+    state_writer: StateWriter | None = None

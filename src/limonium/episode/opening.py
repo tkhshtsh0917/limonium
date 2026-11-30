@@ -10,7 +10,7 @@ from ..kernel import KERNEL, Kernel, Ports, TaskSpec
 from ..parse import PARSER
 from ..ports import SearchAdviser, StopAdviser
 from .harness import Harness
-from .names import ADVISERS, HARNESS
+from .names import ADVISERS, HARNESS, STATE_WRITER
 
 
 def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
@@ -25,6 +25,9 @@ def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
     if advisers:
         # Only a harness with advisers says so, so that the settings of one without stay as they were.
         limits[ADVISERS] = advisers
+
+    if harness.state_writer is not None:
+        limits[STATE_WRITER] = harness.state_writer.name
     components = {"parser": PARSER, "renderer": harness.renderer.name, "exhaustion": harness.exhaustion.name}
     kernel = Kernel.open(replace(spec, settings={**spec.settings, HARNESS: limits}), ports, components)
     root = question_id(spec.task, spec.question_text)
