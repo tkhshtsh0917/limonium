@@ -1,8 +1,8 @@
 """The renderer `belief_freeform@0`: another model writes notes on the task after every step.
 
-The context is the guide, the question with its parts, the latest notes of the writer, and the last
-step. The notes are shown as the writer wrote them. Whether they carry the numbers of the claims
-the policy may cite is up to the writer.
+The context is the guide, the question with its parts, the latest notes of the writer, the numbers
+of the claims that can be cited, and the last step. The notes are shown as the writer wrote them.
+What each of those claims says is for the notes to carry.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from typing import cast
 from ..accounting import ByteEstimate
 from ..calls import STATE_NOTES, purpose_of
 from ..ports import Rendered, TaskView, TokenCounter
+from .citable import citable_line
 from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .ledger.last_step import last_step
 from .ledger.scene import Scene, section
@@ -19,7 +20,7 @@ from .parts import parts_lines
 
 
 class BeliefFreeform:
-    """Shows the question, the latest notes another model wrote on the task, and the last step."""
+    """Shows the question, the latest notes another model wrote on the task, the citable claims, and the last step."""
 
     def __init__(self, counter: TokenCounter | None = None, guide: Guide = STANDARD_GUIDE) -> None:
         self._counter = counter or ByteEstimate()
@@ -30,7 +31,7 @@ class BeliefFreeform:
         """Return the context of ``view``. Only the documents of the last step give way to ``budget``."""
         notes = latest_notes(view)
         start = head(self._guide, view) + parts_lines(view)
-        kept = section("Notes", ["(no notes yet)" if notes is None else notes])
+        kept = section("Notes", ["(no notes yet)" if notes is None else notes]) + citable_line(view)
         allowance = max(budget - self._counter.count(start + kept), 0)
         text = start + kept + last_step(self._counter, Scene.of(view), allowance)
 

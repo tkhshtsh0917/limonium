@@ -50,6 +50,15 @@ def test_the_latest_report_outside_thinking_is_shown_and_kept_until_another_one_
     assert "Hana Mori founded Acme, see c1." in fourth and "Hana Mori founded Acme, see c1." in fifth
 
 
+def test_the_claims_that_can_be_cited_are_named_under_the_report() -> None:
+    first, second, third, *_ = _contexts(EvolvingReport(), OUTPUTS)
+
+    assert "\nReport:\n(no report yet)\n\nClaims that can be cited now: none\n" in first
+    assert "Nothing found yet.\n\nClaims that can be cited now: none\n\nLast step:\n" in second
+    assert "see c1.\n\nClaims that can be cited now: c1\n\nLast step:\n" in third
+    assert "the numbers of the claims you can cite" in REPORT_GUIDE.text(QuoteLimits())
+
+
 def test_only_the_last_step_is_shown() -> None:
     *_, fifth = _contexts(EvolvingReport(), OUTPUTS)
 
