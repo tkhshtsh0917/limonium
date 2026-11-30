@@ -6,7 +6,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ### What is new so far
 
-- `limonium.local`: a task is written to a directory and read back. Blobs are kept once under a root that several tasks share; each task has segments of its log and a manifest for each generation, in the format `limonium-task@1`. Reading back checks every segment and blob against the manifest, and the log against the state it names.
+- `limonium.local`: a task is written to a directory and read back. Blobs are kept once under a root that several tasks share; each task has segments of its log and a manifest for each generation, in the format `limonium-task@1`. Reading back checks every segment and blob against the manifest, and the log against the state it names. An earlier generation can be read back too, as the task was when that generation was written.
 - Guides: a renderer can open a context with another guide given as text (`TextGuide`), or with none (`NO_GUIDE`), instead of the standard one. Such a renderer adds `+guide:` and the guide's name to its own name; with the standard guide, the names stay as they were.
 - `limonium.llama`: a policy for a model behind a server compatible with llama.cpp's `llama-server`, with the standard library only. It has the server apply its chat template, puts the opening the template writes of the model's turn back in front of the output, takes the tokens read from the cache as those evaluated less those computed anew, and records fractional settings in thousandths.
 - `carry_out` in `limonium.episode`: a policy is given the context of each step until the episode ends.

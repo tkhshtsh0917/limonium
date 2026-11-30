@@ -9,7 +9,7 @@ from pathlib import Path
 from ..contract import Entry, OpValidationError, fold, parse_entry_line, state_hash
 from .blobs import DirectoryBlobStore
 from .errors import StoredTaskError
-from .layout import latest_manifest, task_directory
+from .layout import latest_manifest, manifest_of, task_directory
 from .lines import log_digest
 from .manifest import Manifest, Segment
 
@@ -24,19 +24,21 @@ class SavedTask:
     manifest: Manifest
 
 
-def load_task(root: Path | str, name: str) -> SavedTask:
-    """Read the latest generation of the task kept under ``name`` below ``root``.
+def load_task(root: Path | str, name: str, generation: int | None = None) -> SavedTask:
+    """Read the task kept under ``name`` below ``root``, as its latest generation or as ``generation``.
+
+    An earlier generation is the task as it was when that generation was written: a prefix of its log.
 
     The segments must match their sizes and digests, the entries must continue each other and fold
     into the state the manifest names, and every blob the manifest names must be there unchanged.
 
     Raises:
-        StoredTaskError: if no task is kept under ``name``, or if anything does not agree.
+        StoredTaskError: if no task is kept under ``name``, it has no such generation, or anything does not agree.
         LogInvariantError: if the entries do not form a valid log.
     """
     root = Path(root)
     directory = task_directory(root, name)
-    manifest = latest_manifest(directory)
+    manifest = latest_manifest(directory) if generation is None else manifest_of(directory, generation)
 
     if manifest is None:
         raise StoredTaskError(f"no task is kept as {name!r} under {root}")

@@ -85,6 +85,11 @@ def test_a_task_is_not_kept_under_a_name_that_is_not_a_plain_file_name(tmp_path:
         save_task(tmp_path, name, episode.kernel.entries(), ports.blobs)
 
 
-def test_nothing_is_read_where_no_task_was_written(tmp_path: Path) -> None:
+def test_nothing_is_read_where_no_task_or_no_such_generation_was_written(tmp_path: Path) -> None:
     with pytest.raises(StoredTaskError, match="no task"):
         load_task(tmp_path, "acme")
+
+    _saved(tmp_path)
+
+    with pytest.raises(StoredTaskError, match="no generation 2"):
+        load_task(tmp_path, "acme", generation=2)

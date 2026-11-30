@@ -53,9 +53,18 @@ def latest_manifest(directory: Path) -> Manifest | None:
     """
     generation = latest_generation(directory)
 
-    if generation == 0:
-        return None
+    return None if generation == 0 else manifest_of(directory, generation)
 
+
+def manifest_of(directory: Path, generation: int) -> Manifest:
+    """Return the manifest of ``generation`` of the task in ``directory``.
+
+    Raises:
+        StoredTaskError: if there is no such generation, or its manifest cannot be read.
+    """
     path = manifest_path(directory, generation)
+
+    if not path.is_file():
+        raise StoredTaskError(f"{directory.name!r} has no generation {generation}")
 
     return Manifest.from_bytes(path.read_bytes(), str(path))

@@ -34,7 +34,8 @@ def test_writing_a_task_again_adds_only_what_is_new(tmp_path: Path) -> None:
 
     assert save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs) == 1
     assert save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs) == 1
-    assert not load_task(tmp_path, "run").manifest.sealed
+    first = load_task(tmp_path, "run")
+    assert not first.manifest.sealed
 
     policy = scripted(rest)
 
@@ -47,6 +48,7 @@ def test_writing_a_task_again_adds_only_what_is_new(tmp_path: Path) -> None:
 
     assert saved.entries == tuple(episode.kernel.entries())
     assert len(saved.manifest.segments) == 2 and saved.manifest.sealed
+    assert load_task(tmp_path, "run", generation=1).entries == saved.entries[: first.manifest.entries]
     assert sorted(path.name for path in (tmp_path / "tasks" / "run" / "manifest").iterdir()) == [
         f"{1:020}.json",
         f"{2:020}.json",
