@@ -1,4 +1,4 @@
-"""Putting a bill together: the calls of the policy model, and what else a log counts."""
+"""Putting a bill together: the calls of the models, and what else a log counts."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from ..contract import Entry, OpType
 from .prices import CallCost, Usage
 
 
-def bill(entries: Sequence[Entry], calls: Sequence[CallCost]) -> Usage:
-    """Return the bill of the log ``entries``, given what its calls of the policy model cost."""
+def bill(entries: Sequence[Entry], calls: Sequence[CallCost], helpers: Sequence[CallCost] = ()) -> Usage:
+    """Return the bill of the log ``entries``, given what its calls of the policy model and of other models cost."""
     return Usage(
         calls=tuple(calls),
         searches=_count(entries, OpType.QUERY_ISSUED),
@@ -19,6 +19,7 @@ def bill(entries: Sequence[Entry], calls: Sequence[CallCost]) -> Usage:
         wall_ms=_total(entries, "wall_ms"),
         reported_tokens_in=_total(entries, "tokens_in"),
         reported_tokens_out=_total(entries, "tokens_out"),
+        helpers=tuple(helpers),
     )
 
 

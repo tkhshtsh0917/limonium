@@ -1,14 +1,15 @@
-"""What passes between an episode and the model, put on record: the context of a step, and the call that answered it."""
+"""What passes between an episode and its models, put on record: the context of a step, the call that answered it, and advice."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
-from ..calls import POLICY
-from ..contract import CanonicalValue, OpType, blob_id, digest_of
+from ..calls import ADVICE, ADVISER, JUDGE, POLICY
+from ..contract import CanonicalValue, OpType, blob_id, canonical_bytes
 from ..kernel import KERNEL, Kernel
-from ..ports import TaskView
-from .harness import Completion, Harness
+from ..ports import Advice, Completion, TaskView
+from .harness import Harness
 
 
 def render_context(kernel: Kernel, harness: Harness) -> tuple[str, frozenset[str]]:
@@ -37,11 +38,32 @@ def render_context(kernel: Kernel, harness: Harness) -> tuple[str, frozenset[str
 
 def record_call(kernel: Kernel, completion: Completion, context: str, output: bytes) -> None:
     """Record that the policy model was called with ``context`` and returned ``output``."""
+    _record(kernel, POLICY, completion, blob_id(context.encode("utf-8")), output, completion.params)
+
+
+def record_advice(kernel: Kernel, kind: str, adviser: str, advice: Advice) -> None:
+    """Record what ``adviser`` said, as a call of a judge whose settings name the kind of advice and the adviser."""
+    completion = advice.completion
+    params = {**completion.params, ADVICE: kind, ADVISER: adviser}
+    output = completion.text.encode("utf-8", errors="replace")
+
+    _record(kernel, JUDGE, completion, kernel.blobs.put(advice.prompt.encode("utf-8")), output, params)
+
+
+def _record(
+    kernel: Kernel,
+    role: str,
+    completion: Completion,
+    input_blob: str,
+    output: bytes,
+    params: Mapping[str, CanonicalValue],
+) -> None:
+    """Record a call of a model. Its settings are stored as a blob, which their digest names."""
     body: dict[str, CanonicalValue] = {
-        "role": POLICY,
+        "role": role,
         "model": completion.model,
-        "params_hash": digest_of(completion.params),
-        "input_blob": blob_id(context.encode("utf-8")),
+        "params_hash": kernel.blobs.put(canonical_bytes(dict(params))),
+        "input_blob": input_blob,
         "output_blob": kernel.blobs.put(output),
         "tokens_in": completion.tokens_in,
         "tokens_cached": completion.tokens_cached,

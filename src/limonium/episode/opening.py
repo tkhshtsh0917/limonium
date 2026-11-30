@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from ..calls import SEARCH_ADVICE, STOP_ADVICE
 from ..contract import CanonicalValue, OpType, question_id
 from ..kernel import KERNEL, Kernel, Ports, TaskSpec
 from ..parse import PARSER
+from ..ports import SearchAdviser, StopAdviser
 from .harness import Harness
-from .names import HARNESS
+from .names import ADVISERS, HARNESS
 
 
 def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
@@ -18,6 +20,11 @@ def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
         "context_tokens": harness.context_tokens,
         "max_vetoes": harness.max_vetoes,
     }
+    advisers = {kind: adviser.name for kind, adviser in _advisers(harness).items()}
+
+    if advisers:
+        # Only a harness with advisers says so, so that the settings of one without stay as they were.
+        limits[ADVISERS] = advisers
     components = {"parser": PARSER, "renderer": harness.renderer.name, "exhaustion": harness.exhaustion.name}
     kernel = Kernel.open(replace(spec, settings={**spec.settings, HARNESS: limits}), ports, components)
     root = question_id(spec.task, spec.question_text)
@@ -29,3 +36,10 @@ def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
         kernel.record(OpType.QUESTION_OPENED, KERNEL, body)
 
     return kernel
+
+
+def _advisers(harness: Harness) -> dict[str, StopAdviser | SearchAdviser]:
+    """Return the advisers of ``harness`` by the kind of advice they give."""
+    given = {STOP_ADVICE: harness.advisers.stop, SEARCH_ADVICE: harness.advisers.search}
+
+    return {kind: adviser for kind, adviser in given.items() if adviser is not None}

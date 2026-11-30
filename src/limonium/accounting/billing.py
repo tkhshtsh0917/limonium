@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from os.path import commonprefix
 from typing import cast
 
-from ..calls import is_policy_call
-from ..contract import Entry
+from ..calls import POLICY, is_policy_call
+from ..contract import Entry, OpType
 from ..ports import BlobStore, TokenCounter
 from .counts import bill
 from .estimate import ByteEstimate
@@ -23,24 +23,29 @@ def usage(
     """Return what the log ``entries`` shows was spent, reading contexts and outputs from ``blobs``.
 
     The tokens of a call are counted here, not taken from what was reported: the part of a context
-    that it shares from the start with the context before it counts as read from a cache.
+    that it shares from the start with the context before it counts as read from a cache. Calls of
+    models other than the policy, such as advisers, are billed apart, each against the call before
+    it of the same role and model.
 
     Raises:
         BlobNotFound: if a context or an output that the log names is not in the store.
     """
     counter = counter or ByteEstimate()
-    calls: list[CallCost] = []
-    previous = ""
+    calls: dict[bool, list[CallCost]] = {True: [], False: []}
+    # The policy's contexts follow each other. Any other model reads from a cache of its own: its input
+    # is compared with the one before it of the same role and model.
+    previous: dict[tuple[object, object], str] = {}
 
     for entry in entries:
-        if is_policy_call(entry):
-            context = _text(blobs, entry, "input_blob")
-            calls.append(
-                _call_cost(entry.op.step, previous, context, _text(blobs, entry, "output_blob"), prices, counter)
-            )
-            previous = context
+        if entry.op.type is OpType.MODEL_CALLED:
+            policy = is_policy_call(entry)
+            caller = (POLICY, None) if policy else (entry.op.body["role"], entry.op.body["model"])
+            context, output = _text(blobs, entry, "input_blob"), _text(blobs, entry, "output_blob")
+            cost = _call_cost(entry.op.step, previous.get(caller, ""), context, output, prices, counter)
+            calls[policy].append(cost)
+            previous[caller] = context
 
-    return bill(entries, calls)
+    return bill(entries, calls[True], calls[False])
 
 
 def _call_cost(step: int, previous: str, context: str, output: str, prices: Prices, counter: TokenCounter) -> CallCost:

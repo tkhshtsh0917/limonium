@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from ..kernel import Kernel, Ports, TaskSpec
 from ..parse import parse
-from ..ports import Clock
+from ..ports import Clock, Completion
 from .applying import apply
 from .exchange import record_call, render_context
-from .harness import Completion, EpisodeError, Harness
+from .harness import EpisodeError, Harness
 from .opening import open_task
 from .turn import Turn
 

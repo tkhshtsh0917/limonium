@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from typing import cast
 
 from ..calls import is_policy_call
-from ..contract import Entry
+from ..contract import Entry, OpType
 from .counts import bill
 from .prices import DEFAULT_PRICES, CallCost, Prices, Usage
 
@@ -22,7 +22,10 @@ def reported_usage(entries: Sequence[Entry], prices: Prices = DEFAULT_PRICES) ->
     Raises:
         ValueError: if a call reports more tokens read from the cache than tokens of input.
     """
-    return bill(entries, [_reported_cost(entry, prices) for entry in entries if is_policy_call(entry)])
+    calls = [entry for entry in entries if entry.op.type is OpType.MODEL_CALLED]
+    policy = [_reported_cost(entry, prices) for entry in calls if is_policy_call(entry)]
+
+    return bill(entries, policy, [_reported_cost(entry, prices) for entry in calls if not is_policy_call(entry)])
 
 
 def _reported_cost(entry: Entry, prices: Prices) -> CallCost:

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from end_to_end_cases import CASES
 from replay_setup import FOUNDER, QUESTION, SEARCH, ops
-from world import ACME
+from world import ACME, open_task
 
 from limonium import Completion, Episode, Fetched, Harness, ManualClock, MemoryBlobStore, MemoryLog, Ports, TaskSpec
 from limonium.contract import Criteria, QuoteLimits
+from limonium.episode import carry_out
 from limonium.gates import WindowDetection
 from limonium.render import Ledger
 from limonium.replay import replay
@@ -39,3 +41,16 @@ def test_what_a_task_was_opened_with_and_what_its_tools_reported_is_replayed_as_
     again = replay(episode.kernel.entries(), ports.blobs, Ledger(), WindowDetection())
 
     assert ops(again.kernel.entries()) == ops(episode.kernel.entries())
+
+
+def test_a_replay_gives_the_policy_the_settings_it_recorded() -> None:
+    case = CASES[0]
+    episode, ports = open_task(case.question, max_steps=len(case.outputs))
+    outputs = iter(case.outputs)
+
+    carry_out(episode, lambda context: Completion(next(outputs), "model@1", params={"temperature_milli": 700}))
+
+    entries = episode.kernel.entries()
+    again = replay(entries, ports.blobs, Ledger(), WindowDetection()).kernel.entries()
+
+    assert [entry.op for entry in again] == [entry.op for entry in entries]

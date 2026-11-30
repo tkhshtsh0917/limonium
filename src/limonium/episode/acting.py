@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from ..calls import SEARCH_ADVICE
 from ..contract import CanonicalValue, OpType, blob_id, query_id
 from ..kernel import KERNEL
 from ..parse import Open, Search
 from ..ports import SourceNotFound
+from .exchange import record_advice
 from .names import NO_SUCH_TOOL, SOURCE_NOT_FOUND
 from .turn import Rejected, Turn
 
@@ -19,6 +21,7 @@ def search(proposal: Search, turn: Turn) -> None:
     if proposal.question is not None:
         body["for_question"] = turn.question(proposal.question)
 
+    _ask_for_advice(proposal.query, body.get("for_question"), turn)
     turn.propose(OpType.QUERY_ISSUED, body)
 
     started = turn.clock.now_ms()
@@ -31,6 +34,15 @@ def search(proposal: Search, turn: Turn) -> None:
         results.append({"url": document.url, "raw_blob": blob_id(document.content)})
 
     turn.kernel.record(OpType.QUERY_RETURNED, KERNEL, {"query_id": query, "results": results, "wall_ms": wall_ms})
+
+
+def _ask_for_advice(query: str, question: CanonicalValue | None, turn: Turn) -> None:
+    """Record what the search adviser, if there is one, says about the search. It changes nothing."""
+    adviser = turn.harness.advisers.search
+
+    if adviser is not None:
+        advice = adviser.advise(turn.view(), query, None if question is None else str(question))
+        record_advice(turn.kernel, SEARCH_ADVICE, adviser.name, advice)
 
 
 def open_source(proposal: Open, turn: Turn) -> None:

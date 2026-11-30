@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from ..contract import CanonicalValue, LogInvariantError, OpType
 from ..gates import UNKNOWN_REFERENCE
 from ..kernel import Kernel
-from ..ports import Clock
+from ..ports import Clock, TaskView
 from ..symbols import Symbols
 from .harness import Harness
 
@@ -75,6 +75,12 @@ class Turn:
             self.kernel.record(op_type, self.actor, body)
         except LogInvariantError as error:
             raise Rejected(error.code.value, {"body": body}) from error
+
+    def view(self) -> TaskView:
+        """Return the task as it stands, with the questions the context of the step showed as running dry."""
+        kernel = self.kernel
+
+        return TaskView(kernel.state, kernel.entries(), kernel.blobs, self.exhausted)
 
     def may_hold_back(self) -> bool:
         """Tell whether a stop may still be turned down for what is pending: not too often, and not at the last step."""

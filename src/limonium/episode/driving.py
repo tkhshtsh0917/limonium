@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ..ports import Completion
 from .episode import Episode
-from .harness import Completion
 
 Policy = Callable[[str], Completion]
 

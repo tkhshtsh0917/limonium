@@ -1,4 +1,4 @@
-"""The names an episode writes under: the reasons of the rejections it decides, and two keys of its own."""
+"""The names an episode writes under: the reasons of the rejections it decides, and keys of its own."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ SOURCE_NOT_FOUND = "source_not_found"
 
 # The key under which the limits of the harness are put on record in the settings of the task.
 HARNESS = "harness"
+# The key, among those limits, under which the advisers of the harness are named by the kind of advice.
+ADVISERS = "advisers"
 
 # The kind of a rejected proposal that is a stretch of output, not an element.
 OUTPUT = "output"

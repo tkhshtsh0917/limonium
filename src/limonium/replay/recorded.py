@@ -8,9 +8,10 @@ from collections.abc import Sequence
 from typing import cast
 
 from ..contract import Entry, OpType, QuoteLimits, criteria_from
-from ..episode import HARNESS, NO_SUCH_TOOL, Completion, Harness
+from ..episode import ADVISERS, HARNESS, NO_SUCH_TOOL, Harness
 from ..kernel import TaskSpec
 from ..ports import BlobStore, Exhaustion, Fetched, Renderer
+from .advisers import recorded_advisers
 from .tools import RecordedFetch, RecordedSearch
 
 
@@ -48,6 +49,7 @@ def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Rende
         context_tokens=limits["context_tokens"],
         max_vetoes=limits["max_vetoes"],
         exhaustion=exhaustion,
+        advisers=recorded_advisers(entries, blobs, limits.get(ADVISERS, {})),
     )
 
 
@@ -89,18 +91,4 @@ def _fetched(entry: Entry, blobs: BlobStore) -> Fetched:
         http_status=cast(int, body["http_status"]),
         wall_ms=cast(int, body["wall_ms"]),
         fetched_at=cast(int, body["fetched_at"]),
-    )
-
-
-def recorded_completion(body: object, blobs: BlobStore) -> Completion:
-    """Return what the model returned in a recorded call, read from the body of the call."""
-    call = cast("dict[str, object]", body)
-
-    return Completion(
-        text=blobs.get(cast(str, call["output_blob"])).decode("utf-8"),
-        model=cast(str, call["model"]),
-        tokens_in=cast(int, call["tokens_in"]),
-        tokens_cached=cast(int, call["tokens_cached"]),
-        tokens_out=cast(int, call["tokens_out"]),
-        wall_ms=cast(int, call["wall_ms"]),
     )

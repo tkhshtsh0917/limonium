@@ -10,6 +10,10 @@ What each version holds, the names a log records for what wrote it, and what is 
 - Guides: a renderer can open a context with another guide given as text (`TextGuide`), or with none (`NO_GUIDE`), instead of the standard one. Such a renderer adds `+guide:` and the guide's name to its own name; with the standard guide, the names stay as they were.
 - `limonium.llama`: a policy for a model behind a server compatible with llama.cpp's `llama-server`, with the standard library only. It has the server apply its chat template, puts the opening the template writes of the model's turn back in front of the output, takes the tokens read from the cache as those evaluated less those computed anew, and records fractional settings in thousandths.
 - `carry_out` in `limonium.episode`: a policy is given the context of each step until the episode ends.
+- Advisers: a harness can name a stop adviser and a search adviser (`Advisers`). They are asked about every answer the policy gives and every search it issues; what they say is recorded as a call of a judge and changes nothing else. `advice_given` in `limonium.calls` reads it back, and a replay gives it again. A harness with advisers names them in the settings of its task; one without records the same settings as before.
+- The settings of every model call are stored as a blob under the digest the log already records, so they can be read back. A replay gives the policy the settings it recorded.
+- Accounting: `Usage.helpers` holds the calls of models other than the policy, and `Usage.total_cost` adds them to the policy's. `Usage.calls` and `Usage.cost` are the policy's as before.
+- `Completion` is defined in `limonium.ports`, next to `Advice` and the advisers; it is still exported where it was.
 
 ## 0.1.0 (2026-12-01)
 

@@ -12,7 +12,8 @@ from ..extract import PlainText
 from ..kernel import Ports
 from ..memory import MemoryLog
 from ..ports import BlobStore, Exhaustion, Extractor, Renderer
-from .recorded import recorded_completion, recorded_harness, recorded_spec
+from .completions import recorded_completion
+from .recorded import recorded_harness, recorded_spec
 from .tools import ReplayError
 
 

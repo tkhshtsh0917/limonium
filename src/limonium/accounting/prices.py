@@ -1,4 +1,4 @@
-"""What tokens are charged, and the bill of a task: each call of the policy model with what it cost."""
+"""What tokens are charged, and the bill of a task: each call of a model with what it cost."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class Prices:
 
 @dataclass(frozen=True, slots=True)
 class CallCost:
-    """The cost of one call of the policy model."""
+    """The cost of one call of a model."""
 
     step: int
     cached_tokens: int
@@ -34,8 +34,9 @@ class CallCost:
 class Usage:
     """What a log shows was spent.
 
-    `calls` holds the calls of the policy model in order. `wall_ms` adds up the durations that ops
-    measured. The `reported` counts are what the model's provider said, kept for reference only.
+    `calls` holds the calls of the policy model in order, and `helpers` the calls of every other
+    model, such as advisers. `wall_ms` adds up the durations that ops measured. The `reported`
+    counts are what the model's provider said, kept for reference only.
     """
 
     calls: tuple[CallCost, ...]
@@ -45,11 +46,17 @@ class Usage:
     wall_ms: int
     reported_tokens_in: int
     reported_tokens_out: int
+    helpers: tuple[CallCost, ...] = ()
 
     @property
     def cost(self) -> int:
-        """The cost of all calls together."""
+        """The cost of the calls of the policy model together."""
         return sum(call.cost for call in self.calls)
+
+    @property
+    def total_cost(self) -> int:
+        """The cost of every call, of the policy model and of the others."""
+        return self.cost + sum(call.cost for call in self.helpers)
 
 
 DEFAULT_PRICES = Prices()
