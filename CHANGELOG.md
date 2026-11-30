@@ -2,7 +2,7 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-01)
 
 The first version: a harness for reinforcement-learning experiments. A task runs in memory in one process, can be branched at any point, and leaves a log from which its rewards and costs are computed.
 

@@ -4,14 +4,14 @@ Deterministic memory harness for information-seeking agents: lossless evidence, 
 
 ## Status
 
-Early development. Nothing is released and every interface may change.
+Early development. 0.1.0 is the first version, and every interface may still change.
 
 | Version | Goal | State |
 | --- | --- | --- |
-| 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | In progress |
+| 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | Released |
 | 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | Planned |
 
-What exists today is listed under [What is implemented](#what-is-implemented). The rest of this document describes the design the project is working towards.
+What 0.1.0 holds is listed under [What is implemented](#what-is-implemented), and [Usage](#usage) shows how to run it. [Idea](#idea) describes the design the project is working towards.
 
 What each version holds, and what is known not to work in it, is in the [changelog](CHANGELOG.md).
 
