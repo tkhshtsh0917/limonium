@@ -9,7 +9,7 @@ Early development. 0.1.0 is the first version, and every interface may still cha
 | Version | Goal | State |
 | --- | --- | --- |
 | 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | Released |
-| 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | Planned |
+| 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | In progress |
 
 What 0.1.0 holds is listed under [What is implemented](#what-is-implemented), and [Usage](#usage) shows how to run it. [Idea](#idea) describes the design the project is working towards.
 
@@ -32,6 +32,8 @@ limonium is installed from this repository; it is not published to a package ind
 ```bash
 pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.1.0"
 ```
+
+This installs 0.1.0. The README on the main branch describes what is there now, which can be newer: the [changelog](CHANGELOG.md) says what came with which version.
 
 Counting tokens with a model's own tokenizer needs the extra: write `limonium[tokenizers]` in place of `limonium`.
 
