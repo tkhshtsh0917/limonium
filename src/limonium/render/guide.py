@@ -1,4 +1,4 @@
-"""The guide: what a model is told about writing output that the parser `tags@1` can read."""
+"""The guide: what a model is told about writing output that the parser `tags@2` can read."""
 
 from __future__ import annotations
 

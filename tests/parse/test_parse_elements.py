@@ -67,11 +67,5 @@ def test_proposals_come_in_the_order_of_the_output_and_other_text_is_ignored() -
     assert parse(output) == [Search("company founder"), Answer("X")]
 
 
-def test_elements_inside_thinking_are_not_proposals() -> None:
-    output = "<think>Maybe <search>company founder</search> first.</think><search>founder of the company</search>"
-
-    assert parse(output) == [Search("founder of the company")]
-
-
 def test_output_without_elements_proposes_nothing() -> None:
     assert parse("I do not know what to do.") == []

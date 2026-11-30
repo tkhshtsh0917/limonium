@@ -1,4 +1,4 @@
-"""Reading the elements of `tags@1` out of a model's output, in the order they were written."""
+"""Reading the elements of `tags@2` out of a model's output, in the order they were written."""
 
 from __future__ import annotations
 
@@ -21,10 +21,11 @@ from .proposals import (
     Unparsed,
 )
 
-PARSER = "tags@1"
+PARSER = "tags@2"
 
 _TAGS = "note|question|close|retract|hypothesis|dead_end|search|open|answer"
-_THINKING = re.compile(r"<think>.*?</think\s*>", re.DOTALL)
+# Thinking runs to where it is closed, or to the end of an output that was cut off before that.
+_THINKING = re.compile(r"<think>.*?(?:</think\s*>|\Z)", re.DOTALL)
 _ELEMENT = re.compile(
     rf"<(?P<tag>{_TAGS})(?P<attributes>(?:\s+\w+=\"[^\"]*\")*)\s*(?:/>|>(?P<content>.*?)</(?P=tag)\s*>)",
     re.DOTALL,

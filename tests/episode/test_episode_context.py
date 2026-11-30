@@ -28,7 +28,7 @@ def test_an_episode_opens_with_the_question_of_its_task() -> None:
     versions = fields(opened.op)["versions"]
 
     assert (question.op.type, question.op.body["text"], question.op.step) == (OpType.QUESTION_OPENED, QUESTION, 0)
-    assert (versions["parser"], versions["renderer"]) == ("tags@1", "outline@test")
+    assert (versions["parser"], versions["renderer"]) == ("tags@2", "outline@test")
     assert not episode.done
 
 

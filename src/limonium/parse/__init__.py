@@ -1,8 +1,9 @@
-"""The parser `tags@1`: from a model's output to the proposals it contains.
+"""The parser `tags@2`: from a model's output to the proposals it contains.
 
 The output is free text with elements in angle brackets. Text outside elements is the model thinking
-aloud and is ignored, and so is everything inside ``<think>``. What looks like an element but cannot
-be read is reported, not guessed at.
+aloud and is ignored, and so is everything inside ``<think>``. Thinking that is never closed runs to
+the end: an output that was cut off in the middle of it proposes nothing. What looks like an element
+but cannot be read is reported, not guessed at.
 
 The format belongs to this parser and its version, not to the contract.
 """
