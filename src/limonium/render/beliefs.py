@@ -7,12 +7,10 @@ the policy may cite is up to the writer.
 
 from __future__ import annotations
 
-import json
 from typing import cast
 
 from ..accounting import ByteEstimate
-from ..calls import EXTRACTOR, STATE_NOTES, WRITTEN
-from ..contract import OpType
+from ..calls import STATE_NOTES, purpose_of
 from ..ports import Rendered, TaskView, TokenCounter
 from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .ledger.last_step import last_step
@@ -42,14 +40,7 @@ class BeliefFreeform:
 def latest_notes(view: TaskView) -> str | None:
     """Return the notes the writer wrote last, or None if it has written none."""
     for entry in reversed(view.entries):
-        body = entry.op.body
-
-        if entry.op.type is not OpType.MODEL_CALLED or body["role"] != EXTRACTOR:
-            continue
-
-        settings = cast(str, body["params_hash"])
-
-        if settings in view.blobs and json.loads(view.blobs.get(settings)).get(WRITTEN) == STATE_NOTES:
-            return view.blobs.get(cast(str, body["output_blob"])).decode("utf-8").strip()
+        if purpose_of(entry) == STATE_NOTES:
+            return view.blobs.get(cast(str, entry.op.body["output_blob"])).decode("utf-8").strip()
 
     return None

@@ -8,7 +8,7 @@ from typing import cast
 
 from advice_setup import Sufficiency, Usefulness, advised
 
-from limonium.calls import advice_given
+from limonium.calls import HELPER, advice_given, purpose_of
 from limonium.contract import Entry, OpType, citable_claims
 from limonium.episode import ADVISERS, HARNESS, Advisers
 from limonium.gates import WindowDetection
@@ -28,15 +28,25 @@ def test_every_stop_and_every_search_is_advised_on_and_the_advice_is_recorded_in
     claims = Symbols.of(episode.kernel.state).claims
 
     assert [(advice.step, advice.kind, advice.adviser) for advice in given] == [
-        (1, "search", "usefulness@1"),
-        (2, "stop", "sufficiency@1"),
-        (3, "search", "usefulness@1"),
-        (4, "stop", "sufficiency@1"),
+        (1, "advice.search", "usefulness@1"),
+        (2, "advice.stop", "sufficiency@1"),
+        (3, "advice.search", "usefulness@1"),
+        (4, "advice.stop", "sufficiency@1"),
     ]
     assert given[1].prompt == "Does 'Hana Mori' settle it?" and given[1].text == "sufficient 830"
     assert [cited for _, _, cited in stop.asked] == [[claims["c1"]], sorted([claims["c1"], claims["c2"]])]
     assert [query for query, _ in search.asked] == ["Acme Robotics founded", "Hana Mori born"]
     assert all(question is not None for _, question in search.asked)
+
+
+def test_advice_is_recorded_as_calls_of_a_helper_whose_settings_name_the_adviser() -> None:
+    episode, ports = advised(1, Advisers(stop=Sufficiency(), search=Usefulness()))
+    calls = [entry.op.body for entry in episode.kernel.entries() if purpose_of(entry) is not None]
+    settings = [json.loads(ports.blobs.get(cast(str, call["params_hash"]))) for call in calls]
+
+    assert [call["role"] for call in calls] == [HELPER] * 4
+    assert settings[:2] == [{"adviser": "usefulness@1"}, {"adviser": "sufficiency@1", "top_k_milli": 1000}]
+    assert settings[2:] == settings[:2]
 
 
 def test_advice_changes_neither_the_contexts_nor_what_the_task_establishes() -> None:
@@ -59,7 +69,7 @@ def test_the_advisers_are_named_in_the_settings_of_the_task_and_only_when_there_
 
         return cast("dict[str, object]", config["settings"][HARNESS])
 
-    assert limits(Advisers(stop=Sufficiency()))[ADVISERS] == {"stop": "sufficiency@1"}
+    assert limits(Advisers(stop=Sufficiency()))[ADVISERS] == {"advice.stop": "sufficiency@1"}
     assert ADVISERS not in limits(Advisers())
 
 

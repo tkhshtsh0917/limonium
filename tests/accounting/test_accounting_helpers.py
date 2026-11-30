@@ -13,8 +13,20 @@ PRICES = Prices(uncached=10, output=40)
 
 
 def _judge(episode: Episode, ports: Ports, model: str, prompt: bytes, params: dict[str, CanonicalValue]) -> None:
-    body: dict[str, CanonicalValue] = {
-        "role": "judge",
+    episode.kernel.record(OpType.MODEL_CALLED, "kernel", _call("judge", ports, model, prompt, params))
+
+
+def _helper(episode: Episode, ports: Ports, purpose: str, prompt: bytes, params: dict[str, CanonicalValue]) -> None:
+    body = {**_call("helper", ports, "nli@1", prompt, params), "purpose": purpose}
+
+    episode.kernel.record(OpType.MODEL_CALLED, "kernel", body)
+
+
+def _call(
+    role: str, ports: Ports, model: str, prompt: bytes, params: dict[str, CanonicalValue]
+) -> dict[str, CanonicalValue]:
+    return {
+        "role": role,
         "model": model,
         "params_hash": digest_of(params),
         "input_blob": ports.blobs.put(prompt),
@@ -24,8 +36,6 @@ def _judge(episode: Episode, ports: Ports, model: str, prompt: bytes, params: di
         "tokens_out": 3,
         "wall_ms": 5,
     }
-
-    episode.kernel.record(OpType.MODEL_CALLED, "kernel", body)
 
 
 def test_the_calls_of_other_models_are_billed_apart_and_add_to_the_total() -> None:
@@ -52,20 +62,36 @@ def test_the_reported_bill_takes_the_counts_of_the_other_models_as_recorded() ->
     assert len(reported.calls) == 1
 
 
-def test_only_calls_whose_stored_settings_name_a_kind_of_advice_are_advice() -> None:
+def test_a_helper_reads_from_a_cache_of_its_own_for_each_purpose() -> None:
     episode, ports = run(["x" * 40], ["y" * 8])
-    advice: dict[str, CanonicalValue] = {"advice": "stop", "adviser": "sufficiency@1"}
-    ports.blobs.put(canonical_bytes({}))
-    ports.blobs.put(canonical_bytes(advice))
-    _judge(episode, ports, "nli@1", b"no settings stored", {"stored": False})
-    _judge(episode, ports, "nli@1", b"settings without advice", {})
-    _judge(episode, ports, "nli@1", b"is it enough?", advice)
-    (given,) = advice_given(episode.kernel.entries(), ports.blobs)
+    _helper(episode, ports, "advice.stop", b"a" * 40, {})
+    _helper(episode, ports, "notes.state", b"a" * 40, {})
+    _helper(episode, ports, "advice.stop", b"a" * 40 + b"b" * 8, {})
+    _judge(episode, ports, "nli@1", b"c" * 40, {})
+    episode.kernel.record(OpType.MODEL_CALLED, "kernel", _call("extractor", ports, "nli@1", b"c" * 40, {}))
+    spent = usage(episode.kernel.entries(), ports.blobs, PRICES)
 
-    assert (given.kind, given.adviser, given.model, given.prompt, given.text) == (
-        "stop",
-        "sufficiency@1",
-        "nli@1",
-        "is it enough?",
-        "yes!",
-    )
+    assert [(call.cached_tokens, call.uncached_tokens) for call in spent.helpers] == [
+        (0, 10),
+        (0, 10),
+        (10, 2),
+        (0, 10),
+        (0, 10),
+    ]
+
+
+def test_the_calls_whose_purpose_is_advice_are_the_advice_whoever_the_settings_name() -> None:
+    episode, ports = run(["x" * 40], ["y" * 8])
+    named: dict[str, CanonicalValue] = {"adviser": "sufficiency@1"}
+    ports.blobs.put(canonical_bytes(named))
+    _judge(episode, ports, "nli@1", b"a call of a judge", named)
+    _helper(episode, ports, "notes.state", b"notes, not advice", named)
+    _helper(episode, ports, "advice_board.stop", b"another purpose that begins alike", named)
+    _helper(episode, ports, "advice.stop", b"is it enough?", named)
+    _helper(episode, ports, "advice.rank", b"which first?", {"stored": False})
+    given = advice_given(episode.kernel.entries(), ports.blobs)
+
+    assert [(advice.kind, advice.adviser, advice.model, advice.prompt, advice.text) for advice in given] == [
+        ("advice.stop", "sufficiency@1", "nli@1", "is it enough?", "yes!"),
+        ("advice.rank", "", "nli@1", "which first?", "yes!"),
+    ]

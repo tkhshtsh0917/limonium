@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
-from ..calls import ADVICE, ADVISER, EXTRACTOR, JUDGE, POLICY, STATE_NOTES, WRITER, WRITTEN
+from ..calls import ADVISER, HELPER, POLICY, STATE_NOTES, WRITER
 from ..contract import CanonicalValue, OpType, blob_id, canonical_bytes
 from ..kernel import KERNEL, Kernel
 from ..ports import Advice, Completion, TaskView
@@ -38,37 +38,41 @@ def render_context(kernel: Kernel, harness: Harness) -> tuple[str, frozenset[str
 
 def record_call(kernel: Kernel, completion: Completion, context: str, output: bytes) -> None:
     """Record that the policy model was called with ``context`` and returned ``output``."""
-    _record(kernel, POLICY, completion, blob_id(context.encode("utf-8")), output, completion.params)
+    body = _body(kernel, POLICY, completion, blob_id(context.encode("utf-8")), output, completion.params)
+
+    kernel.record(OpType.MODEL_CALLED, KERNEL, body)
 
 
 def record_advice(kernel: Kernel, kind: str, adviser: str, advice: Advice) -> None:
-    """Record what ``adviser`` said, as a call of a judge whose settings name the kind of advice and the adviser."""
-    completion = advice.completion
-    params = {**completion.params, ADVICE: kind, ADVISER: adviser}
-    output = completion.text.encode("utf-8", errors="replace")
-
-    _record(kernel, JUDGE, completion, kernel.blobs.put(advice.prompt.encode("utf-8")), output, params)
+    """Record what ``adviser`` said, as a call of a helper for the purpose ``kind``."""
+    _record_helper(kernel, kind, advice, {ADVISER: adviser})
 
 
 def record_notes(kernel: Kernel, writer: str, notes: Advice) -> None:
-    """Record the notes ``writer`` wrote, as a call of an extractor whose settings say so."""
-    completion = notes.completion
-    params = {**completion.params, WRITTEN: STATE_NOTES, WRITER: writer}
+    """Record the notes ``writer`` wrote, as a call of a helper for the purpose of notes on the state."""
+    _record_helper(kernel, STATE_NOTES, notes, {WRITER: writer})
+
+
+def _record_helper(kernel: Kernel, purpose: str, said: Advice, called: Mapping[str, str]) -> None:
+    """Record a call of a helper for ``purpose``. Its settings also name who was called, as ``called`` has it."""
+    completion = said.completion
     output = completion.text.encode("utf-8", errors="replace")
+    input_blob = kernel.blobs.put(said.prompt.encode("utf-8"))
+    body = _body(kernel, HELPER, completion, input_blob, output, {**completion.params, **called})
 
-    _record(kernel, EXTRACTOR, completion, kernel.blobs.put(notes.prompt.encode("utf-8")), output, params)
+    kernel.record(OpType.MODEL_CALLED, KERNEL, {**body, "purpose": purpose})
 
 
-def _record(
+def _body(
     kernel: Kernel,
     role: str,
     completion: Completion,
     input_blob: str,
     output: bytes,
     params: Mapping[str, CanonicalValue],
-) -> None:
-    """Record a call of a model. Its settings are stored as a blob, which their digest names."""
-    body: dict[str, CanonicalValue] = {
+) -> dict[str, CanonicalValue]:
+    """Return the body of a model call. Its settings are stored as a blob, which their digest names."""
+    return {
         "role": role,
         "model": completion.model,
         "params_hash": kernel.blobs.put(canonical_bytes(dict(params))),
@@ -79,5 +83,3 @@ def _record(
         "tokens_out": completion.tokens_out,
         "wall_ms": completion.wall_ms,
     }
-
-    kernel.record(OpType.MODEL_CALLED, KERNEL, body)

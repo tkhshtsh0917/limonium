@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from collections import deque
 from collections.abc import Sequence
 from typing import cast
 
-from ..calls import EXTRACTOR, STATE_NOTES, WRITTEN
-from ..contract import Entry, OpType
+from ..calls import STATE_NOTES, purpose_of
+from ..contract import Entry
 from ..ports import Advice, BlobStore, TaskView
 from .completions import recorded_completion
 from .tools import ReplayError
@@ -37,12 +36,9 @@ def recorded_writer(entries: Sequence[Entry], blobs: BlobStore, name: str | None
     notes: deque[Advice] = deque()
 
     for entry in entries:
-        body = entry.op.body
-        settings = cast(str, body.get("params_hash", ""))
-
-        if entry.op.type is OpType.MODEL_CALLED and body["role"] == EXTRACTOR and settings in blobs:
-            if json.loads(blobs.get(settings)).get(WRITTEN) == STATE_NOTES:
-                prompt = blobs.get(cast(str, body["input_blob"])).decode("utf-8")
-                notes.append(Advice(prompt, recorded_completion(body, blobs)))
+        if purpose_of(entry) == STATE_NOTES:
+            body = entry.op.body
+            prompt = blobs.get(cast(str, body["input_blob"])).decode("utf-8")
+            notes.append(Advice(prompt, recorded_completion(body, blobs)))
 
     return RecordedWriter(name, notes)

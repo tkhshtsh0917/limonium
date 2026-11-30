@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from collections import deque
 from collections.abc import Mapping, Sequence
-from typing import Any, cast
+from typing import Any
 
-from ..calls import ADVICE, JUDGE, SEARCH_ADVICE, STOP_ADVICE
-from ..contract import Entry, OpType
+from ..calls import SEARCH_ADVICE, STOP_ADVICE, purpose_of
+from ..contract import Entry
 from ..episode import Advisers
 from ..ports import Advice, BlobStore, TaskView
 from .completions import recorded_completion
@@ -35,15 +34,10 @@ def recorded_advisers(entries: Sequence[Entry], blobs: BlobStore, named: Mapping
     given: dict[str, deque[Advice]] = {kind: deque() for kind in named}
 
     for entry in entries:
-        body = entry.op.body
+        kind = purpose_of(entry)
 
-        settings = cast(str, body.get("params_hash", ""))
-
-        if entry.op.type is OpType.MODEL_CALLED and body["role"] == JUDGE and settings in blobs:
-            params = json.loads(blobs.get(settings))
-
-            if params.get(ADVICE) in given:
-                given[params[ADVICE]].append(_advice(body, blobs))
+        if kind in given:
+            given[kind].append(_advice(entry.op.body, blobs))
 
     advisers = {kind: RecordedAdviser(name, given[kind]) for kind, name in named.items()}
 
@@ -51,5 +45,5 @@ def recorded_advisers(entries: Sequence[Entry], blobs: BlobStore, named: Mapping
 
 
 def _advice(body: Mapping[str, Any], blobs: BlobStore) -> Advice:
-    # The recorded settings name the kind of advice and the adviser already; recording them again changes nothing.
+    # The recorded settings name the adviser already; recording the name again changes nothing.
     return Advice(blobs.get(body["input_blob"]).decode("utf-8"), recorded_completion(body, blobs))
