@@ -66,7 +66,7 @@ def test_the_estimate_of_a_context_is_the_count_of_its_tokens() -> None:
     rendered = episode.kernel.entries()[-1].op
 
     assert rendered.body["tokens_est"] == ByteEstimate().count(context)
-    assert rendered.body["renderer"] == "append_only@0+bytes4@1"
+    assert rendered.body["renderer"] == "append_only@1+bytes4@1"
 
 
 def test_every_context_can_be_rendered_again_from_the_log() -> None:

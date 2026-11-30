@@ -1,8 +1,8 @@
-"""The renderer `append_only@0`: the plain baseline that other renderers are compared with.
+"""The renderer `append_only@1`: the plain baseline that other renderers are compared with.
 
-The context is the guide, the question, and then everything that happened, step by step: what the
-model wrote and what came back. Nothing is rearranged or summarized, so each context starts with the
-one before it. When the budget is exceeded, the oldest steps are left out.
+The context is the guide, the question with its parts, and then everything that happened, step by
+step: what the model wrote and what came back. Nothing is rearranged or summarized, so each context
+starts with the one before it. When the budget is exceeded, the oldest steps are left out.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from ..ports import Rendered, TaskView, TokenCounter
 from ..symbols import Symbols
 from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .history import step_lines
+from .parts import parts_lines
 
 
 class AppendOnly:
@@ -22,11 +23,11 @@ class AppendOnly:
     def __init__(self, counter: TokenCounter | None = None, guide: Guide = STANDARD_GUIDE) -> None:
         self._counter = counter or ByteEstimate()
         self._guide = guide
-        self.name = guided_name(f"append_only@0+{self._counter.name}", guide)
+        self.name = guided_name(f"append_only@1+{self._counter.name}", guide)
 
     def render(self, view: TaskView, budget: int) -> Rendered:
         """Return the history of ``view`` within ``budget`` tokens, if dropping old steps can reach it."""
-        start = head(self._guide, view)
+        start = head(self._guide, view) + parts_lines(view)
         steps = list(_steps(view))
         omitted = 0
 
