@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import replace
 from pathlib import Path
 
-from ..contract import Entry, fold, log_head, state_hash
+from ..contract import Entry
 from ..ports import BlobStore
 from .blobs import DirectoryBlobStore
-from .durable import create_exclusively
 from .errors import StoredTaskError
-from .layout import latest_manifest, manifest_path, task_directory
+from .generations import commit, next_manifest
+from .layout import latest_manifest, task_directory
 from .lines import names_log, referenced_blobs
 from .manifest import Manifest
 from .segments import write_segment
@@ -39,47 +38,16 @@ def save_task(root: Path | str, name: str, entries: Sequence[Entry], blobs: Blob
     if previous is not None and previous.entries == len(entries):
         return previous.generation
 
-    manifest = _next_manifest(root, directory, previous, entries, blobs)
-
-    try:
-        create_exclusively(manifest_path(directory, manifest.generation), manifest.to_bytes())
-    except FileExistsError as error:
-        raise StoredTaskError(f"another writer wrote generation {manifest.generation} of {name!r}") from error
-
-    return manifest.generation
-
-
-def _next_manifest(
-    root: Path,
-    directory: Path,
-    previous: Manifest | None,
-    entries: Sequence[Entry],
-    blobs: BlobStore,
-) -> Manifest:
-    """Write the blobs and the segment that are new, and return the manifest that names them with the rest."""
-    state = fold(entries)
     needed = referenced_blobs(entries, blobs)
     store = DirectoryBlobStore(root)
 
     for blob in needed:
         store.put(blobs.get(blob))
 
-    written, segments = (0, ()) if previous is None else (previous.entries, previous.segments)
-    # A task written in the former format names no heads: they are told from the entries, which were checked.
-    kept = (
-        segment if segment.head else replace(segment, head=log_head(entries[: segment.last])) for segment in segments
-    )
+    written = 0 if previous is None else previous.entries
+    segment = write_segment(directory, entries, written)
 
-    return Manifest(
-        task=entries[0].op.task,
-        generation=1 if previous is None else previous.generation + 1,
-        segments=(*kept, write_segment(directory, entries, written)),
-        entries=len(entries),
-        log_head=log_head(entries),
-        state_hash=state_hash(state),
-        sealed=state.sealed,
-        blobs=needed,
-    )
+    return commit(directory, next_manifest(previous, entries, segment, needed))
 
 
 def _expect_continued(previous: Manifest | None, entries: Sequence[Entry], name: str) -> None:
