@@ -19,7 +19,7 @@ SHORT = TextGuide(
 
 
 def test_the_standard_guide_leaves_the_names_of_the_renderers_as_they_were() -> None:
-    assert AppendOnly(guide=STANDARD_GUIDE).name == AppendOnly().name == "append_only@1+bytes4@1"
+    assert AppendOnly(guide=STANDARD_GUIDE).name == AppendOnly().name == "append_only@2+bytes4@1"
     assert Ledger(guide=STANDARD_GUIDE).name == Ledger().name == "ledger@0+greedy+break_even+rho10+bytes4@1"
     assert STANDARD_GUIDE.text(QuoteLimits()) == guide(QuoteLimits())
 
@@ -44,7 +44,7 @@ def test_another_guide_is_shown_with_the_limits_filled_in_and_named_by_the_rende
 
 
 def test_a_guide_named_like_the_standard_one_is_still_told_apart_from_it() -> None:
-    assert AppendOnly(guide=TextGuide("standard", "")).name == "append_only@1+bytes4@1+guide:standard"
+    assert AppendOnly(guide=TextGuide("standard", "")).name == "append_only@2+bytes4@1+guide:standard"
 
 
 @pytest.mark.parametrize("name", ["", "Short", "two words", "a+b", "-dash"])

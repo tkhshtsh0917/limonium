@@ -1,8 +1,9 @@
-"""The renderer `append_only@1`: the plain baseline that other renderers are compared with.
+"""The renderer `append_only@2`: the plain baseline that other renderers are compared with.
 
 The context is the guide, the question with its parts, and then everything that happened, step by
 step: what the model wrote and what came back. Nothing is rearranged or summarized, so each context
-starts with the one before it. When the budget is exceeded, the oldest steps are left out.
+starts with the one before it. When the budget is exceeded, the oldest steps are left out. When the
+last step alone exceeds it, the documents of that step are cut down, and only they.
 """
 
 from __future__ import annotations
@@ -12,21 +13,22 @@ from collections.abc import Iterator
 from ..accounting import ByteEstimate
 from ..ports import Rendered, TaskView, TokenCounter
 from ..symbols import Symbols
+from .fitting import fitted, searched_words
 from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .history import step_lines
 from .parts import parts_lines
 
 
 class AppendOnly:
-    """Shows the whole history in the order it happened, dropping the oldest steps when it must."""
+    """Shows the whole history in the order it happened, dropping the oldest steps and then cutting documents when it must."""
 
     def __init__(self, counter: TokenCounter | None = None, guide: Guide = STANDARD_GUIDE) -> None:
         self._counter = counter or ByteEstimate()
         self._guide = guide
-        self.name = guided_name(f"append_only@1+{self._counter.name}", guide)
+        self.name = guided_name(f"append_only@2+{self._counter.name}", guide)
 
     def render(self, view: TaskView, budget: int) -> Rendered:
-        """Return the history of ``view`` within ``budget`` tokens, if dropping old steps can reach it."""
+        """Return the history of ``view`` within ``budget`` tokens, if leaving out and cutting down can reach it."""
         start = head(self._guide, view) + parts_lines(view)
         steps = list(_steps(view))
         omitted = 0
@@ -37,6 +39,10 @@ class AppendOnly:
 
         text = _join(start, omitted, steps)
 
+        if steps and self._counter.count(text) > budget:
+            room = budget - self._counter.count(_join(start, omitted, []))
+            text = _join(start, omitted, [_cut_down(view, room, self._counter)])
+
         return Rendered(text, self._counter.count(text))
 
 
@@ -44,6 +50,16 @@ def _join(head: str, omitted: int, steps: list[str]) -> str:
     note = [f"\n({omitted} earlier steps are not shown.)\n"] if omitted else []
 
     return "".join([head, *note, *steps])
+
+
+def _cut_down(view: TaskView, room: int, counter: TokenCounter) -> str:
+    """Return the last step with its documents cut down to ``room`` tokens, around the words it searched for."""
+    step = view.entries[-1].op.step
+    last = [entry for entry in view.entries if entry.op.step == step]
+    asked = [word for question in view.state.questions.values() for word in question.text.split()]
+    names = Symbols.of(view.state).names()
+
+    return fitted(last, view, names, searched_words(last) or asked, room, counter, lambda lines: _block(step, lines))
 
 
 def _steps(view: TaskView) -> Iterator[str]:

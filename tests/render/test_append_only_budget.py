@@ -49,13 +49,14 @@ def test_a_context_that_just_fits_its_budget_keeps_every_step() -> None:
     assert episode.context() == whole
 
 
-def test_the_last_step_is_shown_even_when_it_alone_exceeds_the_budget() -> None:
+def test_the_last_step_is_shown_even_when_it_alone_exceeds_the_budget_with_its_documents_cut_down() -> None:
     episode = open_episode(budget=10)
 
     take(episode, "First thoughts.", "<search>company founder</search>")
     context = episode.context()
 
-    assert PAGE in context
+    assert "--- Step 2 ---\n<search>company founder</search>\nSearch: company founder\n" in context
+    assert PAGE not in context and "[...]" in context
     assert "First thoughts." not in context
 
 
@@ -66,7 +67,7 @@ def test_the_estimate_of_a_context_is_the_count_of_its_tokens() -> None:
     rendered = episode.kernel.entries()[-1].op
 
     assert rendered.body["tokens_est"] == ByteEstimate().count(context)
-    assert rendered.body["renderer"] == "append_only@1+bytes4@1"
+    assert rendered.body["renderer"] == "append_only@2+bytes4@1"
 
 
 def test_every_context_can_be_rendered_again_from_the_log() -> None:
