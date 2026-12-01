@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from ..kernel import Kernel, Ports, TaskSpec
 from ..parse import parse
-from ..ports import Clock, Completion
+from ..ports import Advice, Clock, Completion
 from .applying import apply
-from .exchange import record_call, record_notes, render_context
+from .exchange import record_call, record_notes, record_outside, render_context
 from .harness import EpisodeError, Harness
 from .opening import open_task
 from .turn import Turn
@@ -78,6 +78,21 @@ class Episode:
         elif self._harness.state_writer is not None:
             writer = self._harness.state_writer
             record_notes(self._kernel, writer.name, writer.write(turn.view()))
+
+    def record_helper(self, purpose: str, said: Advice, name: str) -> None:
+        """Record a call that whoever drives the episode made beside the policy: of the helper ``name``, for ``purpose``.
+
+        A purpose is written as in ``score.queries``. The call is billed and replayed, and changes nothing else.
+
+        Raises:
+            EpisodeError: if the episode has ended.
+            ValueError: if ``purpose`` is one the harness records its own calls for.
+            OpValidationError: if ``purpose`` is not written as a purpose is.
+        """
+        if self.done:
+            raise EpisodeError("the episode has ended")
+
+        record_outside(self._kernel, purpose, name, said)
 
     def fork(self) -> Episode:
         """Return an episode that continues from this point on its own, with the same tools."""

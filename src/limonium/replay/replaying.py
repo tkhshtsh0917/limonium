@@ -13,6 +13,7 @@ from ..kernel import Ports
 from ..memory import MemoryLog
 from ..ports import BlobStore, Exhaustion, Extractor, Renderer
 from .completions import recorded_completion
+from .outside import OutsideCalls
 from .recorded import recorded_harness, recorded_spec
 from .tools import ReplayError
 
@@ -38,13 +39,20 @@ def replay(
     calls = [entry.op for entry in entries if is_policy_call(entry)]
     views = [entry.op for entry in entries if entry.op.type is OpType.VIEW_RENDERED]
 
+    outside = OutsideCalls(entries, blobs)
+
     try:
-        for call in calls:
+        for shown, call in enumerate(calls):
+            outside.record_before(episode, shown)
             episode.context()
+            outside.record_shown(episode, shown + 1)
             episode.step(recorded_completion(call.body, blobs))
+
+        outside.record_before(episode, len(calls))
 
         if len(views) > len(calls):
             episode.context()
+            outside.record_shown(episode, len(views))
     except EpisodeError as error:
         raise ReplayError("the replay ended before the log did") from error
 

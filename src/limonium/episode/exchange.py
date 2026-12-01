@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
-from ..calls import ADVISER, HELPER, POLICY, STATE_NOTES, WRITER
+from ..calls import ADVISER, CALLED, HELPER, POLICY, RESERVED, STATE_NOTES, WRITER
 from ..contract import CanonicalValue, OpType, blob_id, canonical_bytes
 from ..kernel import KERNEL, Kernel
 from ..ports import Advice, Completion, TaskView
@@ -51,6 +51,18 @@ def record_advice(kernel: Kernel, kind: str, adviser: str, advice: Advice) -> No
 def record_notes(kernel: Kernel, writer: str, notes: Advice) -> None:
     """Record the notes ``writer`` wrote, as a call of a helper for the purpose of notes on the state."""
     _record_helper(kernel, STATE_NOTES, notes, {WRITER: writer})
+
+
+def record_outside(kernel: Kernel, purpose: str, name: str, said: Advice) -> None:
+    """Record a call that the driver of the episode made of the helper ``name``, for a purpose of its own.
+
+    Raises:
+        ValueError: if ``purpose`` is one the harness records its own calls for.
+    """
+    if purpose in RESERVED:
+        raise ValueError(f"{purpose} is a purpose of the harness itself")
+
+    _record_helper(kernel, purpose, said, {CALLED: name})
 
 
 def _record_helper(kernel: Kernel, purpose: str, said: Advice, called: Mapping[str, str]) -> None:
