@@ -1,0 +1,95 @@
+"""A sync that stopped after the open log was renamed is finished when the task is opened again."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from running_setup import carried
+from task_setup import run, started, went_on
+
+from limonium.local import FileLog, RunningTask, StoredTaskError, load_task
+from limonium.local.layout import segment_key
+
+
+def _renamed(root: Path) -> tuple[Path, int]:
+    """Run a step after the first sync, then rename the open log as a sync does, and stop there."""
+    run(root, 1)
+
+    with RunningTask(root, "acme") as task:
+        carried(went_on(task), 1, steps=1)
+        entries = list(task.entries())
+
+    directory = root / "tasks" / "acme"
+    first = load_task(root, "acme").manifest.entries + 1
+    os.replace(directory / "open.jsonl", directory / segment_key(first, entries[-1].seq))
+
+    return directory, len(entries)
+
+
+def test_a_sync_that_stopped_after_the_rename_is_finished_on_opening(tmp_path: Path) -> None:
+    directory, recorded = _renamed(tmp_path)
+
+    with RunningTask(tmp_path, "acme") as task:
+        assert len(task.entries()) == recorded
+
+    saved = load_task(tmp_path, "acme")
+
+    assert (saved.manifest.generation, saved.manifest.entries) == (2, recorded)
+    assert (directory / "open.jsonl").read_bytes() == b""
+
+
+@pytest.mark.parametrize(
+    "damage", ["open log there too", "two unnamed", "not the next", "lines out of order", "first line missing"]
+)
+def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: Path, damage: str) -> None:
+    directory, _ = _renamed(tmp_path)
+    # Segments are named by the entries they hold, so the one the open log became sorts last.
+    orphan = sorted((directory / "log").iterdir())[-1]
+
+    if damage == "open log there too":
+        (directory / "open.jsonl").write_bytes(b"")
+    elif damage == "two unnamed":
+        (directory / "log" / "99999999999999999999-99999999999999999999.jsonl").write_bytes(b"")
+    elif damage == "not the next":
+        orphan.rename(directory / "log" / f"{99:020}-{99:020}.jsonl")
+    else:
+        lines = orphan.read_bytes().split(b"\n")[:-1]
+        kept = [lines[1], lines[0], *lines[2:]] if damage == "lines out of order" else lines[1:]
+        orphan.write_bytes(b"\n".join(kept) + b"\n")
+
+    manifests = sorted((directory / "manifest").iterdir())
+
+    with pytest.raises(StoredTaskError) as failed:
+        RunningTask(tmp_path, "acme")
+
+    # Nothing is written on the way, and what the failure holds on to does not hold the task.
+    assert sorted((directory / "manifest").iterdir()) == manifests
+    assert failed.traceback
+    (directory / "open.jsonl").unlink(missing_ok=True)
+    for path in (directory / "log").iterdir():
+        if path.name not in {
+            segment.key.removeprefix("log/") for segment in load_task(tmp_path, "acme").manifest.segments
+        }:
+            path.unlink()
+    RunningTask(tmp_path, "acme").close()
+
+
+def test_an_open_log_from_a_later_entry_takes_only_what_follows_and_is_not_forked(tmp_path: Path) -> None:
+    with RunningTask(tmp_path / "first", "acme") as task:
+        episode = started(task)
+        carried(episode, 1, steps=1)
+        entries = list(task.entries())
+
+    with FileLog(tmp_path / "later.jsonl", first=4) as log:
+        log.append(entries[3])
+
+        with pytest.raises(ValueError, match="does not follow entry 4"):
+            log.append(entries[3])
+
+        with pytest.raises(ValueError, match="from entry 4 on"):
+            log.fork()
+
+    with pytest.raises(StoredTaskError, match="from entry 5"):
+        FileLog(tmp_path / "later.jsonl", first=5)

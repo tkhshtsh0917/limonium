@@ -43,9 +43,9 @@ def test_a_log_that_was_cut_off_goes_on_from_its_last_whole_line(tmp_path: Path)
     [
         (lambda lines: [*lines[:-1], lines[-1][:-1] + b"!"], "not an entry"),
         (lambda lines: [lines[0], b"{}", *lines[1:]], "not an entry"),
-        (lambda lines: [lines[0], *lines[2:]], "from its start"),
-        (lambda lines: lines[1:], "from its start"),
-        (lambda lines: [lines[1], lines[0], *lines[2:]], "from its start"),
+        (lambda lines: [lines[0], *lines[2:]], "from entry 1"),
+        (lambda lines: lines[1:], "from entry 1"),
+        (lambda lines: [lines[1], lines[0], *lines[2:]], "from entry 1"),
     ],
     ids=["last whole line", "a line in between", "a line missing", "the first missing", "two exchanged"],
 )

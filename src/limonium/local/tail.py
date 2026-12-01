@@ -35,11 +35,11 @@ def open_locked(path: Path) -> BinaryIO:
     return file
 
 
-def recovered(file: BinaryIO, path: Path) -> list[Entry]:
+def recovered(file: BinaryIO, path: Path, first: int = 1) -> list[Entry]:
     """Return the entries the open ``file`` holds, after removing a last line that was cut off before its end.
 
     Raises:
-        StoredTaskError: if a whole line is not an entry, or the entries are not those of a log from its start.
+        StoredTaskError: if a whole line is not an entry, or the entries are not those of a log from entry ``first``.
     """
     file.seek(0)
     data = file.read()
@@ -54,7 +54,7 @@ def recovered(file: BinaryIO, path: Path) -> list[Entry]:
     except OpValidationError as error:
         raise StoredTaskError(f"{path} holds a whole line that is not an entry: {error}") from error
 
-    if [entry.seq for entry in entries] != list(range(1, len(entries) + 1)):
-        raise StoredTaskError(f"{path} does not hold the entries of a log from its start, in order")
+    if [entry.seq for entry in entries] != list(range(first, first + len(entries))):
+        raise StoredTaskError(f"{path} does not hold the entries of a log from entry {first}, in order")
 
     return entries

@@ -22,17 +22,20 @@ class FileLog:
     before its end is removed, since it was never acknowledged; anything else that does not read as
     the log stops the opening. A branch goes to the file ``branch_to`` names, or stays in memory.
 
+    The file may hold a log from entry ``first`` on, when the entries before it are kept elsewhere.
+
     Raises:
         StoredTaskError: if another writer keeps the file, or it does not hold the entries of a log.
     """
 
-    def __init__(self, path: Path | str, branch_to: Callable[[], Path] | None = None) -> None:
+    def __init__(self, path: Path | str, branch_to: Callable[[], Path] | None = None, *, first: int = 1) -> None:
         self._path = Path(path)
         self._branch_to = branch_to
+        self._first = first
         self._file = open_locked(self._path)
 
         try:
-            self._entries = recovered(self._file, self._path)
+            self._entries = recovered(self._file, self._path, first)
         except BaseException:
             self._file.close()
             raise
@@ -51,8 +54,8 @@ class FileLog:
             ValueError: if ``entry`` does not take the next position of the log.
             OSError: if the line cannot be written. The file is left as it was before.
         """
-        if entry.seq != len(self._entries) + 1:
-            raise ValueError(f"entry {entry.seq} does not follow entry {len(self._entries)} of {self._path}")
+        if entry.seq != self._first + len(self._entries):
+            raise ValueError(f"entry {entry.seq} does not follow entry {self._first + len(self._entries) - 1}")
 
         line = entry_line(entry) + b"\n"
 
@@ -68,7 +71,7 @@ class FileLog:
         self._entries.append(entry)
 
     def entries(self) -> Sequence[Entry]:
-        """Return every entry so far, in order."""
+        """Return every entry the file holds, in order."""
         return tuple(self._entries)
 
     def fork(self) -> Log:
@@ -76,7 +79,11 @@ class FileLog:
 
         Raises:
             FileExistsError: if the file that ``branch_to`` names exists already.
+            ValueError: if the file does not hold the log from its start.
         """
+        if self._first != 1:
+            raise ValueError(f"{self._path} holds the log from entry {self._first} on: fork the task that holds it")
+
         if self._branch_to is None:
             return MemoryLog(self._entries)
 

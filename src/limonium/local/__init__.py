@@ -21,6 +21,7 @@ from .manifest import FORMAT, FORMER_FORMAT, Manifest, Segment
 from .reading import read_manifest
 from .running import FileLog
 from .saving import save_task
+from .task import RunningTask
 
 __all__ = [
     "FORMAT",
@@ -28,6 +29,7 @@ __all__ = [
     "DirectoryBlobStore",
     "FileLog",
     "Manifest",
+    "RunningTask",
     "SavedTask",
     "Segment",
     "StoredTaskError",
