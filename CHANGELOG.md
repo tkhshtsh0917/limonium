@@ -47,7 +47,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ### Known limits
 
-- What is kept on disk was tested against processes that were killed, not against a loss of power. On macOS, `F_FULLFSYNC` is used where the platform has it; the tests ran on Linux only, where that path is not taken.
+- What is kept on disk was tested against processes that were killed, not against a loss of power. Where the platform has `F_FULLFSYNC`, as macOS does, it is used in place of `fsync`; the tests pass on macOS, but how long a full sync takes there was not measured.
 - There are no checkpoints. At the sizes measured so far, folding a log took about a fourteenth of the time it took to read it, and the document of a state does not keep the order of every table, which some derivations depend on.
 - A task whose process stopped before its first step began is not resumed, since its log cannot tell whether its opening was whole: open it again.
 - A branch of a running task is kept in memory, and a sealed task keeps an empty open log after its last sync.

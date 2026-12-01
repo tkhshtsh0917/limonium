@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from running_setup import lines_of, written
 
-from limonium.local import FileLog
+from limonium.local import FileLog, running
 
 
 def test_a_line_that_cannot_be_synced_is_taken_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,14 +52,14 @@ def test_every_line_is_synced_before_it_is_acknowledged(tmp_path: Path, monkeypa
     path = tmp_path / "acme.jsonl"
     lines = written(path, steps=1)
     synced: list[int] = []
-    sync = os.fsync
+    sync = running.sync_file
 
     def counting(handle: int) -> None:
         synced.append(handle)
         sync(handle)
 
     with FileLog(path) as log:
-        monkeypatch.setattr(os, "fsync", counting)
+        monkeypatch.setattr(running, "sync_file", counting)
         log.append(replace(log.entries()[-1], seq=len(lines) + 1))
         log.append(replace(log.entries()[-1], seq=len(lines) + 2))
 
