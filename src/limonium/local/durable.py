@@ -12,7 +12,7 @@ def write_atomically(path: Path, data: bytes) -> None:
     temporary = _written_aside(path, data)
 
     os.replace(temporary, path)
-    _sync_directory(path.parent)
+    sync_directory(path.parent)
 
 
 def create_exclusively(path: Path, data: bytes) -> None:
@@ -29,7 +29,7 @@ def create_exclusively(path: Path, data: bytes) -> None:
     finally:
         temporary.unlink()
 
-    _sync_directory(path.parent)
+    sync_directory(path.parent)
 
 
 def _written_aside(path: Path, data: bytes) -> Path:
@@ -40,12 +40,29 @@ def _written_aside(path: Path, data: bytes) -> Path:
     with temporary.open("xb") as file:
         file.write(data)
         file.flush()
-        os.fsync(file.fileno())
+        sync_file(file.fileno())
 
     return temporary
 
 
-def _sync_directory(directory: Path) -> None:
+def sync_file(handle: int) -> None:
+    """Make what was written to the open file ``handle`` durable, past the drive's cache where the platform can."""
+    import fcntl  # Only on POSIX systems, as the files of tasks are.
+
+    full = getattr(fcntl, "F_FULLFSYNC", None)
+
+    if full is None:
+        os.fsync(handle)
+        return
+
+    try:
+        fcntl.fcntl(handle, full)
+    except OSError:
+        # A file system that takes no full sync gets the ordinary one, which is the most it offers.
+        os.fsync(handle)
+
+
+def sync_directory(directory: Path) -> None:
     """Make the names in ``directory`` durable, where the platform lets a directory be synced."""
     try:
         handle = os.open(directory, os.O_RDONLY)

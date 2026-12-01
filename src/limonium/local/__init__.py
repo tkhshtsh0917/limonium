@@ -1,4 +1,4 @@
-"""Tasks on local disk: a task is written to a directory and read back from it.
+"""Tasks on local disk: a task is written to a directory and read back from it, and a running log is kept in a file.
 
 Several tasks share one root. Blobs are kept once under the root, named by their digest, so tasks
 that fetched the same documents do not keep copies of them. Each task is kept under a name its
@@ -19,12 +19,14 @@ from .errors import StoredTaskError
 from .loading import SavedTask, load_task, task_names
 from .manifest import FORMAT, FORMER_FORMAT, Manifest, Segment
 from .reading import read_manifest
+from .running import FileLog
 from .saving import save_task
 
 __all__ = [
     "FORMAT",
     "FORMER_FORMAT",
     "DirectoryBlobStore",
+    "FileLog",
     "Manifest",
     "SavedTask",
     "Segment",
