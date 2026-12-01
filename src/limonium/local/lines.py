@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Iterator, Mapping, Sequence
 
-from ..contract import CanonicalValue, Entry, entry_line, is_digest
+from ..contract import CanonicalValue, Entry, entry_line, is_digest, log_head
 from ..ports import BlobStore
+from .manifest import Manifest
 
 
 def segment_bytes(entries: Sequence[Entry]) -> bytes:
@@ -17,6 +18,14 @@ def segment_bytes(entries: Sequence[Entry]) -> bytes:
 def log_digest(entries: Sequence[Entry]) -> str:
     """Return the digest of the segments that hold ``entries``, joined in order."""
     return hashlib.sha256(segment_bytes(entries)).hexdigest()
+
+
+def names_log(manifest: Manifest, entries: Sequence[Entry]) -> bool:
+    """Tell whether ``entries`` are the log that ``manifest`` names: by its head, or in the former format by its bytes."""
+    if manifest.log_head is None:
+        return log_digest(entries) == manifest.log_sha256
+
+    return log_head(entries) == manifest.log_head
 
 
 def referenced_blobs(entries: Sequence[Entry], blobs: BlobStore) -> tuple[str, ...]:

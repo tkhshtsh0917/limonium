@@ -2,89 +2,79 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from typing import Any
 
 from ..contract import CONTRACT_VERSION, CanonicalValue, canonical_bytes
-from .errors import StoredTaskError
 
 # The format of a task on disk. It changes when a reader of the former format would read a task wrongly.
-FORMAT = "limonium-task@1"
+FORMAT = "limonium-task@2"
+# The format before it, which named the digest of the bytes of a log, not its head. It is read, and never written anew.
+FORMER_FORMAT = "limonium-task@1"
 
 
 @dataclass(frozen=True, slots=True)
 class Segment:
-    """Entries `first` to `last` (their `seq`) of a log, in the file `key` under the task's directory."""
+    """Entries `first` to `last` (their `seq`) of a log, in the file `key` under the task's directory.
+
+    `head` is the head of the log after the entry `last`. A manifest of the former format names none.
+    """
 
     first: int
     last: int
     key: str
     size: int
     sha256: str
+    head: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Manifest:
     """A task as one generation of its manifest describes it.
 
-    `log_sha256` is the digest of the segments joined in order. `blobs` are the blobs the entries refer to.
+    `log_head` is the head of the log, and `blobs` are the blobs the entries refer to. A manifest of the
+    former format names no head: it names `log_sha256`, the digest of the segments joined in order.
     """
 
     task: str
     generation: int
     segments: tuple[Segment, ...]
     entries: int
-    log_sha256: str
+    log_head: str | None
     state_hash: str
     sealed: bool
     blobs: tuple[str, ...]
+    log_sha256: str | None = None
+
+    @property
+    def format(self) -> str:
+        """The format this manifest is written in."""
+        return FORMAT if self.log_head is not None else FORMER_FORMAT
 
     def to_bytes(self) -> bytes:
-        """Return the manifest in canonical JSON."""
-        segments: list[CanonicalValue] = [
-            {"first": s.first, "last": s.last, "key": s.key, "size": s.size, "sha256": s.sha256} for s in self.segments
-        ]
+        """Return the manifest in canonical JSON, in the format it is in."""
         document: dict[str, CanonicalValue] = {
-            "format": FORMAT,
+            "format": self.format,
             "contract": CONTRACT_VERSION,
             "task": self.task,
             "generation": self.generation,
-            "segments": segments,
+            "segments": [_segment_document(segment) for segment in self.segments],
             "entries": self.entries,
-            "log_sha256": self.log_sha256,
             "state_hash": self.state_hash,
             "sealed": self.sealed,
             "blobs": list(self.blobs),
         }
+        named = ("log_head", self.log_head) if self.log_head is not None else ("log_sha256", self.log_sha256)
 
-        return canonical_bytes(document)
-
-    @classmethod
-    def from_bytes(cls, data: bytes, where: str) -> Manifest:
-        """Read a manifest written in this format and under this version of the contract.
-
-        Raises:
-            StoredTaskError: if ``data`` is not such a manifest. ``where`` names it in the message.
-        """
-        try:
-            document: Any = json.loads(data)
-            _expect(document["format"] == FORMAT and document["contract"] == CONTRACT_VERSION, where)
-
-            return cls(
-                task=document["task"],
-                generation=document["generation"],
-                segments=tuple(Segment(**segment) for segment in document["segments"]),
-                entries=document["entries"],
-                log_sha256=document["log_sha256"],
-                state_hash=document["state_hash"],
-                sealed=document["sealed"],
-                blobs=tuple(document["blobs"]),
-            )
-        except (ValueError, KeyError, TypeError) as error:
-            raise StoredTaskError(f"{where} is not a manifest of {FORMAT}: {error}") from error
+        return canonical_bytes({**document, named[0]: named[1]})
 
 
-def _expect(holds: bool, where: str) -> None:
-    if not holds:
-        raise StoredTaskError(f"{where} is written in another format or under another version of the contract")
+def _segment_document(segment: Segment) -> CanonicalValue:
+    document: dict[str, CanonicalValue] = {
+        "first": segment.first,
+        "last": segment.last,
+        "key": segment.key,
+        "size": segment.size,
+        "sha256": segment.sha256,
+    }
+
+    return document if segment.head is None else {**document, "head": segment.head}

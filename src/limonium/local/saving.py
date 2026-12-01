@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
-from ..contract import Entry, fold, state_hash
+from ..contract import Entry, fold, log_head, state_hash
 from ..ports import BlobStore
 from .blobs import DirectoryBlobStore
-from .durable import create_exclusively, write_atomically
+from .durable import create_exclusively
 from .errors import StoredTaskError
-from .layout import latest_manifest, manifest_path, segment_key, task_directory
-from .lines import log_digest, referenced_blobs, segment_bytes
-from .manifest import Manifest, Segment
+from .layout import latest_manifest, manifest_path, task_directory
+from .lines import names_log, referenced_blobs
+from .manifest import Manifest
+from .segments import write_segment
 
 
 def save_task(root: Path | str, name: str, entries: Sequence[Entry], blobs: BlobStore) -> int:
@@ -64,13 +65,17 @@ def _next_manifest(
         store.put(blobs.get(blob))
 
     written, segments = (0, ()) if previous is None else (previous.entries, previous.segments)
+    # A task written in the former format names no heads: they are told from the entries, which were checked.
+    kept = (
+        segment if segment.head else replace(segment, head=log_head(entries[: segment.last])) for segment in segments
+    )
 
     return Manifest(
         task=entries[0].op.task,
         generation=1 if previous is None else previous.generation + 1,
-        segments=(*segments, _write_segment(directory, entries[written:])),
+        segments=(*kept, write_segment(directory, entries, written)),
         entries=len(entries),
-        log_sha256=log_digest(entries),
+        log_head=log_head(entries),
         state_hash=state_hash(state),
         sealed=state.sealed,
         blobs=needed,
@@ -84,14 +89,5 @@ def _expect_continued(previous: Manifest | None, entries: Sequence[Entry], name:
             raise StoredTaskError(f"an empty log cannot be written as {name!r}")
         return
 
-    if len(entries) < previous.entries or log_digest(entries[: previous.entries]) != previous.log_sha256:
+    if len(entries) < previous.entries or not names_log(previous, entries[: previous.entries]):
         raise StoredTaskError(f"what is written as {name!r} is not the start of this log")
-
-
-def _write_segment(directory: Path, entries: Sequence[Entry]) -> Segment:
-    data = segment_bytes(entries)
-    key = segment_key(entries[0].seq, entries[-1].seq)
-
-    write_atomically(directory / key, data)
-
-    return Segment(entries[0].seq, entries[-1].seq, key, len(data), hashlib.sha256(data).hexdigest())

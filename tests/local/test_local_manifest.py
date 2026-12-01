@@ -39,7 +39,10 @@ CHANGES: dict[str, Callable[[Path, Manifest], Manifest]] = {
     "does not end a line": _without_last_line_end,
     "holds": lambda directory, manifest: replace(manifest, entries=manifest.entries + 1),
     "another state": lambda directory, manifest: replace(manifest, state_hash="0" * 64),
-    "not the one": lambda directory, manifest: replace(manifest, log_sha256="0" * 64),
+    "not the one": lambda directory, manifest: replace(manifest, log_head="0" * 64),
+    "does not continue": lambda directory, manifest: replace(
+        manifest, segments=(replace(manifest.segments[0], head="0" * 64),)
+    ),
     "does not hold entries": lambda directory, manifest: replace(
         manifest, segments=(replace(manifest.segments[0], last=manifest.segments[0].last + 1),)
     ),

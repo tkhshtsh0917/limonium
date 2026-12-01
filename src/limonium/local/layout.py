@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .errors import StoredTaskError
 from .manifest import Manifest
+from .reading import read_manifest
 
 _NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}")
 _MANIFEST = re.compile(r"\d{20}\.json")
@@ -67,4 +68,4 @@ def manifest_of(directory: Path, generation: int) -> Manifest:
     if not path.is_file():
         raise StoredTaskError(f"{directory.name!r} has no generation {generation}")
 
-    return Manifest.from_bytes(path.read_bytes(), str(path))
+    return read_manifest(path.read_bytes(), str(path))
