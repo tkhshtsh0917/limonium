@@ -60,6 +60,7 @@ def story() -> Log:
     log.request_stop()
     log.record(OpType.MODEL_CALLED, "kernel", {**EXAMPLES[OpType.MODEL_CALLED][1], **ADVICE})
     log.veto()
+    log.resume()
     log.request_stop()
     log.checkpoint()
     log.answer(founder)

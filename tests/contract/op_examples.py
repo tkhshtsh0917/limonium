@@ -131,6 +131,7 @@ EXAMPLES: dict[OpType, tuple[str, dict[str, CanonicalValue]]] = {
     OpType.STOP_VETOED: (KERNEL, {"reasons": ["required_open"]}),
     OpType.ANSWER_COMMITTED: (KERNEL, {"answer_blob": digest("2"), "cited": [CLAIM]}),
     OpType.CHECKPOINTED: (KERNEL, {"state_hash": digest("3")}),
+    OpType.RUN_RESUMED: (KERNEL, {}),
     OpType.TASK_SEALED: (KERNEL, {}),
     OpType.LEAD_IMPORTED: (KERNEL, {"from_task": "task-0", "claim_id": digest("4"), "hyp_id": HYPOTHESIS}),
 }

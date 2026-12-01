@@ -244,6 +244,9 @@ class Log:
     def checkpoint(self) -> None:
         self.record(OpType.CHECKPOINTED, KERNEL, {"state_hash": state_hash(self.state)})
 
+    def resume(self) -> None:
+        self.record(OpType.RUN_RESUMED, KERNEL, {})
+
     def seal(self) -> None:
         self.record(OpType.TASK_SEALED, KERNEL, {})
 

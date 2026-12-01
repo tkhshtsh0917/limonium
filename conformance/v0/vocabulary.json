@@ -683,6 +683,15 @@
         "question_id_matches_text"
       ]
     },
+    "RUN_RESUMED": {
+      "actor_in_identity": false,
+      "actors": [
+        "kernel"
+      ],
+      "fields": [],
+      "identity": null,
+      "rules": []
+    },
     "SOURCE_FETCHED": {
       "actor_in_identity": false,
       "actors": [

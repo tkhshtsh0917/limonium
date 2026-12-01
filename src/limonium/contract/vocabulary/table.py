@@ -245,6 +245,8 @@ SPECS = (
     ),
     OpSpec(OpType.ANSWER_COMMITTED, actors=_KERNEL, fields=(_digest("answer_blob"), _digests("cited"))),
     OpSpec(OpType.CHECKPOINTED, actors=_KERNEL, fields=(_digest("state_hash"),)),
+    # The process that wrote the entries before stopped there, and another went on: the step it was in ended.
+    OpSpec(OpType.RUN_RESUMED, actors=_KERNEL),
     OpSpec(OpType.TASK_SEALED, actors=_KERNEL),
     # Across tasks
     OpSpec(
