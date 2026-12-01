@@ -96,9 +96,57 @@ The first step searched, which the weights charge for. The second noted a claim 
 - `episode.fork()` returns an episode that continues from the same point on its own, so several continuations can be tried from one state.
 - Nothing about a reward or a cost is stored: `limonium.rewards` and `limonium.accounting` compute them from the log, for any weights and prices, after the fact.
 - `limonium.trajectory` writes a task out as JSON Lines, one record for every step. `limonium.replay` carries a recorded task out again from its log, without the model and without the tools.
-- `limonium.local` writes a task to a directory and reads it back, so that what a run recorded outlives the process.
+- `limonium.local` writes a task to a directory and reads it back, so that what a run recorded outlives the process. It also keeps a task on disk while it runs, as [the next section](#keeping-a-task-on-disk) shows.
 - `limonium.corpus` turns a fixed set of documents into a search tool and a fetch tool.
 - `carry_out` in `limonium.episode` gives a policy the context of each step until the episode ends. `limonium.llama` is such a policy for a model behind a server compatible with llama.cpp's `llama-server`.
+
+## Keeping a task on disk
+
+An episode keeps its log wherever its ports say. `RunningTask` keeps it on disk while it runs: every entry is on disk once it is recorded, and `sync` turns what was recorded since the last sync into the next segment of the task. When the process stops, another one opens the task and goes on with `Episode.resume`. Continuing the example above:
+
+```python
+import tempfile
+
+from limonium.contract import OpType
+from limonium.local import RunningTask, load_task
+
+root = tempfile.mkdtemp()
+outputs = iter(
+    [
+        '<search question="q1">Velmora bridge opened</search>',
+        '<note question="q1" as="n1">The Velmora bridge was opened in 1932.'
+        "<support>The Velmora bridge was opened in 1932</support></note>"
+        '<answer cites="n1">1932</answer>',
+    ]
+)
+
+with RunningTask(root, "velmora") as running:
+    episode = Episode.open(task, running.ports(), Harness(search=Archive(), renderer=Ledger()))
+    context = episode.context()
+    episode.step(Completion(text=next(outputs), model="script@1"))
+    running.sync()
+
+# The process stops here. Another one opens the task and goes on where it stood.
+with RunningTask(root, "velmora") as running:
+    episode = Episode.resume(running.ports(), Harness(search=Archive(), renderer=Ledger()))
+
+    while not episode.done:
+        context = episode.context()
+        episode.step(Completion(text=next(outputs), model="script@1"))
+
+    running.sync()
+
+saved = load_task(root, "velmora")
+print(saved.manifest.generation, saved.manifest.sealed)
+print(sum(entry.op.type is OpType.RUN_RESUMED for entry in saved.entries))
+```
+
+```text
+2 True
+1
+```
+
+Going on records `RUN_RESUMED`. The step a task stopped in ends there, at whatever point it stopped; here it stopped between steps, so nothing was lost. A replay of the task stops where the task stopped and goes on the same way, so the log stays a record of what happened. A task whose process stopped before its first step began is not resumed: open it again.
 
 ## What is implemented
 
@@ -115,7 +163,7 @@ The first step searched, which the weights charge for. The second noted a claim 
 - The renderer `evolving_report@0`, a baseline after IterResearch: the model rewrites a report of what it found in every step, and the context holds only the question, its latest report, the numbers of the claims that can be cited and its last step. The report is written as `<report>` in the output, which the parser does not read.
 - The renderer `belief_freeform@0`, a baseline after free-form belief states: another model, the writer, writes notes on the task after every step, and the context holds only the question, the latest notes, the numbers of the claims that can be cited and the last step. The writer's calls are recorded and billed like those of advisers, and a replay gives its notes again.
 - The renderer `ledger@1`: the context shows where the task stands — what is settled, what is open with its claims and quotes, what was searched for — and only the last step as it happened. Quotes are chosen within a budget, long documents are shown around the words that were searched for, and the settled part is rewritten only when carrying it on has cost as much as a rewrite would. Each of these choices has a plain alternative to compare it with, and every context can be rendered again from the log.
-- Advice: a harness can have advisers, models outside the policy that are asked about every answer the policy gives and every search it issues. What they say is recorded as calls of a helper that state their purpose, such as `advice.stop`; it is not shown to the policy and changes nothing else, and a replay gives it again.
+- Advice: a harness can have advisers, models outside the policy that are asked about every answer the policy gives and every search it issues. What they say is recorded as calls of a helper that state their purpose, such as `advice.stop`; it is not shown to the policy and changes nothing else, and a replay gives it again. Calls of other models that whoever drives an episode makes, such as a scorer of candidate searches, are recorded the same way, for purposes of the driver's own (`Episode.record_helper`).
 - Accounting: what a task cost, computed from its log. A model call is charged by what its context shares with the context before it, so the cost of rewriting a context shows up in the bill. A second bill takes the tokens as the side that ran the model reported them, for setups whose cache does not keep that promise. Calls of other models, such as advisers, are billed apart from the policy's and counted in the total.
 - Counting tokens with a model's own tokenizer file, as the optional extra `limonium[tokenizers]`. The estimate used by default needs nothing, and is off by a different amount for prose than for markup.
 - Rewards: what each step earned, computed from the log as a weighted sum of terms — the grade of the answer, known evidence that comes to be quoted, how far the task moved forward, cost, searches, repeated searches, and stops that were turned down. A weight of zero switches a term off, and the rewards of a prefix of a log are the first rewards of the whole log.
@@ -125,6 +173,9 @@ The first step searched, which the weights charge for. The second noted a claim 
 - A policy for a model behind a server compatible with llama.cpp's `llama-server`, with the standard library only. The server applies its chat template; the opening that the template writes of the model's turn, such as `<think>`, is put back in front of the output; the tokens read from the server's cache are those it evaluated less those it computed anew.
 - Replay: a recorded task is carried out again from its log and blobs alone, without a model and without the tools, and must arrive at the same state and the same contexts.
 - Tasks on local disk: a task is written to a directory under a name its writer gives, with its blobs kept once for all tasks under the same root, and read back with every part checked against its manifest. Writing a task again adds only what is new, as the next generation.
+- Running tasks on disk: a log kept in a file with every entry synced as it is recorded (`FileLog`), and a task held by one writer that joins the segments synced so far with that file, turns the file into the next segment by renaming it, and finishes a sync that stopped half way (`RunningTask`).
+- Going on after a process stopped: an episode takes a task from what its log holds (`Episode.resume`), records that it went on, finishes recording a fetched source it stopped in, and ends the step it stopped in. A replay of such a task stops where the task stopped and arrives at the same log.
+- The head of a log, defined by the contract: one digest for the entries of a log up to a position, carried on from any position with the later entries alone. A manifest names the head of its log and of every segment, so a reader can say which segment does not continue the one before it.
 - [Conformance data](conformance/v0/README.md) that pins the contract down for implementations in other languages: the vocabulary, logs with the state they establish, logs that must be rejected, and anchoring vectors.
 
 ## Development
