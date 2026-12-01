@@ -37,10 +37,21 @@ def recorded_spec(entries: Sequence[Entry], blobs: BlobStore) -> TaskSpec:
     )
 
 
-def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Renderer, exhaustion: Exhaustion) -> Harness:
-    """Return a harness with the limits of the recorded one, whose tools return what the log holds."""
+def recorded_harness(
+    entries: Sequence[Entry],
+    blobs: BlobStore,
+    renderer: Renderer,
+    exhaustion: Exhaustion,
+    part: Sequence[Entry] | None = None,
+) -> Harness:
+    """Return a harness with the limits of the recorded one, whose tools and helpers say what the log holds.
+
+    They say what ``part`` of the log holds, or the whole log: a task that went on after its process
+    stopped is replayed one run at a time.
+    """
     limits = json.loads(blobs.get(cast(str, entries[0].op.body["config_hash"])))["settings"][HARNESS]
-    search, fetch = _recorded_tools(entries, blobs)
+    part = entries if part is None else part
+    search, fetch = _recorded_tools(part, blobs)
 
     return Harness(
         search=search,
@@ -50,8 +61,8 @@ def recorded_harness(entries: Sequence[Entry], blobs: BlobStore, renderer: Rende
         context_tokens=limits["context_tokens"],
         max_vetoes=limits["max_vetoes"],
         exhaustion=exhaustion,
-        advisers=recorded_advisers(entries, blobs, limits.get(ADVISERS, {})),
-        state_writer=recorded_writer(entries, blobs, limits.get(STATE_WRITER)),
+        advisers=recorded_advisers(part, blobs, limits.get(ADVISERS, {})),
+        state_writer=recorded_writer(part, blobs, limits.get(STATE_WRITER)),
         repeats=Repeats(limits.get(REPEATS, Repeats.CARRIED_OUT.value)),
     )
 

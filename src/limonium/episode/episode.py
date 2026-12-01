@@ -9,6 +9,7 @@ from .applying import apply
 from .exchange import record_call, record_notes, record_outside, render_context
 from .harness import EpisodeError, Harness
 from .opening import open_task
+from .resuming import resume_task
 from .turn import Turn
 
 
@@ -29,6 +30,14 @@ class Episode:
         The limits of the harness go on record in the settings of the task, under `harness`.
         """
         return cls(open_task(spec, ports, harness), harness, ports.clock)
+
+    @classmethod
+    def resume(cls, ports: Ports, harness: Harness) -> Episode:
+        """Go on with the task whose log ``ports`` holds, after the process that wrote it stopped.
+
+        The step it stopped in is over: the next context begins the next step. See `resume_task`.
+        """
+        return cls(resume_task(ports, harness), harness, ports.clock)
 
     @property
     def kernel(self) -> Kernel:

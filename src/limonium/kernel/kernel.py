@@ -23,7 +23,6 @@ from ..contract import (
     check,
     fold,
     has_fact,
-    live_contents,
     live_site,
     state_hash,
 )
@@ -31,6 +30,7 @@ from ..ports import BlobStore, Fetched
 from .bodies import fetched_body, link_body, opening_body
 from .config import config_value, quote_limits_of
 from .names import INVALID_OP, KERNEL, QUOTE
+from .sources import finish_source
 from .spec import Ports, TaskSpec
 
 
@@ -153,23 +153,16 @@ class Kernel:
         A successful fetch whose content differs from what the URL served before invalidates the
         earlier content. A fetch that failed invalidates nothing.
         """
-        extractor = self._ports.extractor
         raw_blob = self._ports.blobs.put(fetched.content)
-        succeeded = 200 <= fetched.http_status < 300
-        replaced = [blob for blob in live_contents(self._state, fetched.url) if blob != raw_blob and succeeded]
         fetched_at = self._ports.clock.now_ms() if fetched.fetched_at is None else fetched.fetched_at
 
         self.record(OpType.SOURCE_FETCHED, f"tool:{fetched.tool}", fetched_body(fetched, raw_blob, fetched_at))
 
-        for old_blob in replaced:
-            body = {"url": fetched.url, "old_raw_blob": old_blob, "new_raw_blob": raw_blob}
-            self.record(OpType.SOURCE_INVALIDATED, KERNEL, body)
+        return finish_source(self, self._ports.extractor, fetched.url, raw_blob, fetched.http_status)
 
-        text_blob = self._ports.blobs.put(extractor.extract(fetched.content))
-        body = {"raw_blob": raw_blob, "text_blob": text_blob, "extractor": extractor.name}
-        self.record(OpType.TEXT_EXTRACTED, KERNEL, body)
-
-        return text_blob
+    def finish_source(self, url: str, raw_blob: str, status: int) -> None:
+        """Finish recording a fetched source that the process recording it stopped in. See `unfinished_source`."""
+        finish_source(self, self._ports.extractor, url, raw_blob, status)
 
     def anchor(self, claim_id: str, quote: str, polarity: Polarity) -> None:
         """Anchor ``quote`` to the claim, or record why it was rejected.
