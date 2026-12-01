@@ -1,4 +1,4 @@
-"""The renderer `ledger@0`, put together from its parts."""
+"""The renderer `ledger@1`, put together from its parts."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class Ledger:
         counter = counter or ByteEstimate()
         self._guide = guide
         self.name = guided_name(
-            f"ledger@0+{selection.value}+{rewrite.value}+rho{prices.uncached}+{counter.name}", guide
+            f"ledger@1+{selection.value}+{rewrite.value}+rho{prices.uncached}+{counter.name}", guide
         )
         self._setup = Setup(counter, selection, rewrite, prices.uncached, self.name)
 

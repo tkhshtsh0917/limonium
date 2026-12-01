@@ -17,6 +17,7 @@ from .fitting import fitted, searched_words
 from .guides import STANDARD_GUIDE, Guide, guided_name, head
 from .history import step_lines
 from .parts import parts_lines
+from .terms import words_of
 
 
 class AppendOnly:
@@ -56,7 +57,7 @@ def _cut_down(view: TaskView, room: int, counter: TokenCounter) -> str:
     """Return the last step with its documents cut down to ``room`` tokens, around the words it searched for."""
     step = view.entries[-1].op.step
     last = [entry for entry in view.entries if entry.op.step == step]
-    asked = [word for question in view.state.questions.values() for word in question.text.split()]
+    asked = words_of(question.text for question in view.state.questions.values())
     names = Symbols.of(view.state).names()
 
     return fitted(last, view, names, searched_words(last) or asked, room, counter, lambda lines: _block(step, lines))

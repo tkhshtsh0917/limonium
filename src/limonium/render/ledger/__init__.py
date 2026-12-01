@@ -1,4 +1,4 @@
-"""The renderer `ledger@0`: the context shows where the task stands, not how it got there.
+"""The renderer `ledger@1`: the context shows where the task stands, not how it got there.
 
 A context has three parts. The head never changes: the guide and the question. The settled part
 holds the questions that are closed, with the claims they were closed by; it grows by appending, so

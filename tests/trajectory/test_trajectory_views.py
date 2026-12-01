@@ -25,7 +25,7 @@ def test_a_log_is_checked_with_what_its_task_was_opened_with() -> None:
     episode, ports, _ = run(SEARCH)
     entries = episode.kernel.entries()
 
-    with pytest.raises(TrajectoryError, match="opened with the renderer ledger@0\\+greedy\\+break_even"):
+    with pytest.raises(TrajectoryError, match="opened with the renderer ledger@1\\+greedy\\+break_even"):
         check_views(entries, ports.blobs, Ledger(rewrite=Rewrite.NEVER), WindowDetection())
 
     with pytest.raises(TrajectoryError, match="opened with the exhaustion window@0\\+w3, not none@0"):

@@ -20,7 +20,7 @@ SHORT = TextGuide(
 
 def test_the_standard_guide_leaves_the_names_of_the_renderers_as_they_were() -> None:
     assert AppendOnly(guide=STANDARD_GUIDE).name == AppendOnly().name == "append_only@2+bytes4@1"
-    assert Ledger(guide=STANDARD_GUIDE).name == Ledger().name == "ledger@0+greedy+break_even+rho10+bytes4@1"
+    assert Ledger(guide=STANDARD_GUIDE).name == Ledger().name == "ledger@1+greedy+break_even+rho10+bytes4@1"
     assert STANDARD_GUIDE.text(QuoteLimits()) == guide(QuoteLimits())
 
 

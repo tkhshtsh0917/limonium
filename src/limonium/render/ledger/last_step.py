@@ -7,6 +7,7 @@ from itertools import takewhile
 from ...calls import is_policy_call
 from ...ports import TokenCounter
 from ..fitting import fitted, searched_words
+from ..terms import words_of
 from .scene import Scene, section
 
 
@@ -20,7 +21,7 @@ def last_step(counter: TokenCounter, scene: Scene, allowance: int) -> str:
 
     last = entries[len(entries) - len(since) - 1 :]
     # The words to look for in the documents: those the step searched for, or else those of the open questions.
-    asked = [word for question in scene.open_questions() for word in scene.state.questions[question].text.split()]
+    asked = words_of(scene.state.questions[question].text for question in scene.open_questions())
     terms = searched_words(last) or asked
 
     return fitted(last, scene.view, scene.names, terms, allowance, counter, lambda lines: section("Last step", lines))

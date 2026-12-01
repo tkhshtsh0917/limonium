@@ -9,6 +9,7 @@ from ..contract import Entry, OpType
 from ..ports import TaskView, TokenCounter
 from .excerpt import excerpt, shares
 from .history import document_text, step_lines, whole
+from .terms import words_of
 
 
 def fitted(
@@ -43,4 +44,4 @@ def searched_words(entries: Sequence[Entry]) -> list[str]:
     """Return the words of the searches that ``entries`` issued."""
     searched = [cast(str, entry.op.body["text"]) for entry in entries if entry.op.type is OpType.QUERY_ISSUED]
 
-    return [word for text in searched for word in text.split()]
+    return words_of(searched)
