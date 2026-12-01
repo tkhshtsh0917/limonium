@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..clocks import SystemClock
@@ -19,6 +19,7 @@ class ServerPolicy:
     `sampling` holds the settings of llama.cpp's `/completion`, such as ``temperature`` and
     ``top_p``. `model` is the name the log records; it should tell the weights and their version
     apart. `slot` pins the requests to one slot of the server, so that its cache serves one task.
+    `stop` holds strings at which the server ends the output; the string itself is not part of it.
     """
 
     def __init__(
@@ -30,6 +31,7 @@ class ServerPolicy:
         max_output: int = 2048,
         slot: int | None = None,
         clock: Clock | None = None,
+        stop: Sequence[str] = (),
     ) -> None:
         self._template, self._model, self._seed = template, model, seed
         self._request: dict[str, Any] = {**sampling, "seed": seed, "n_predict": max_output, "cache_prompt": True}
@@ -37,6 +39,9 @@ class ServerPolicy:
 
         if slot is not None:
             self._request["id_slot"] = slot
+
+        if stop:
+            self._request["stop"] = list(stop)
 
         self.params: dict[str, CanonicalValue] = {
             **{f"{name}_milli": round(value * 1000) for name, value in sorted(sampling.items())},
@@ -46,6 +51,11 @@ class ServerPolicy:
             "thinking": template.thinking.value,
             "opened": template.opened,
         }
+
+        if stop:
+            # Only a policy that stops at strings says so, so that the settings of one without stay as they were.
+            self.params["stop"] = list(stop)
+
         self.last_answer: dict[str, Any] | None = None
 
     def __call__(self, context: str) -> Completion:

@@ -55,6 +55,20 @@ def test_the_request_carries_the_settings_the_seed_the_limit_and_the_slot() -> N
     assert "id_slot" not in free
 
 
+def test_strings_to_stop_at_go_to_the_server_and_on_record_and_only_when_there_are_any() -> None:
+    server = FakeServer(["x", "y"])
+    template = ChatTemplate.of(server, Thinking.OFF)
+    stopping = ServerPolicy(template, "m", CARD, stop=("\nSearch:", "\nDocument "))
+    plain = ServerPolicy(template, "m", CARD)
+
+    stopping("c")
+    plain("c")
+    first, second = server.completions()
+
+    assert first["stop"] == ["\nSearch:", "\nDocument "] and "stop" not in second
+    assert stopping.params["stop"] == ["\nSearch:", "\nDocument "] and "stop" not in plain.params
+
+
 def test_the_recorded_settings_are_integers_and_name_the_template() -> None:
     policy = ServerPolicy(ChatTemplate.of(FakeServer(), Thinking.ON), "m", CARD, seed=7, max_output=64)
 
