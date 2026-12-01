@@ -23,6 +23,7 @@ from .derive import (
 )
 from .fold import LogInvariantError, Violation, advance, begin, check, fold, has_fact
 from .hashing import digest_of, is_digest, sha256_hex
+from .heads import LOG_ORIGIN, extend_head, log_head
 from .ids import Span, blob_id, hypothesis_id, keyed_claim_id, query_id, question_id, span_id, text_claim_id
 from .normalize import UNICODE_VERSION, WHITE_SPACE, fold_v1, norm_v1
 from .ops import (
@@ -59,6 +60,7 @@ __all__ = [
     "CONTRACT_VERSION",
     "DEFAULT_QUOTE_LIMITS",
     "JUDGE_TIERS",
+    "LOG_ORIGIN",
     "MAX_SAFE_INTEGER",
     "MAX_SCORE",
     "UNICODE_VERSION",
@@ -107,6 +109,7 @@ __all__ = [
     "digest_of",
     "encode_entry",
     "entry_line",
+    "extend_head",
     "fold",
     "fold_v1",
     "has_fact",
@@ -117,6 +120,7 @@ __all__ = [
     "live_links",
     "live_site",
     "live_url",
+    "log_head",
     "norm_v1",
     "op_id",
     "parse_entry_line",

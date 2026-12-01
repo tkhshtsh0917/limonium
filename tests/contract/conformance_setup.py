@@ -5,12 +5,14 @@ from __future__ import annotations
 from golden import CONFORMANCE
 
 from limonium.contract import (
+    LOG_ORIGIN,
     Entry,
     State,
     advance,
     begin,
     citable_claims,
     claim_standings,
+    extend_head,
     question_standings,
     state_hash,
 )
@@ -20,15 +22,17 @@ REJECTED = CONFORMANCE / "rejected"
 
 
 def expectation_of(entries: list[Entry]) -> dict[str, object]:
-    """What a log establishes: the hash of the state after every entry, and the final standings."""
+    """What a log establishes: its head and the hash of the state after every entry, and the final standings."""
     state = begin(entries[0])
     hashes = [state_hash(state)]
+    heads = [extend_head(LOG_ORIGIN, entries[0])]
 
     for entry in entries[1:]:
         advance(state, entry)
         hashes.append(state_hash(state))
+        heads.append(extend_head(heads[-1], entry))
 
-    return {"state_hashes": hashes, **standings_of(state)}
+    return {"log_heads": heads, "state_hashes": hashes, **standings_of(state)}
 
 
 def standings_of(state: State) -> dict[str, object]:
