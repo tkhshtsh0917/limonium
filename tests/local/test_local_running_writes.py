@@ -7,22 +7,14 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from running_setup import carried, lines_of, opened
+from running_setup import lines_of, written
 
 from limonium.local import FileLog
 
 
-def _written(path: Path, steps: int = 2) -> list[bytes]:
-    with FileLog(path) as log:
-        episode, _ = opened(1, log)
-        carried(episode, 1, steps=steps)
-
-    return lines_of(path)
-
-
 def test_a_line_that_cannot_be_synced_is_taken_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "acme.jsonl"
-    lines = _written(path, steps=1)
+    lines = written(path, steps=1)
 
     with FileLog(path) as log:
         last = log.entries()[-1]
@@ -59,7 +51,7 @@ def test_a_new_file_is_made_in_a_directory_that_did_not_exist(tmp_path: Path) ->
 
 def test_every_line_is_synced_before_it_is_acknowledged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "acme.jsonl"
-    lines = _written(path, steps=1)
+    lines = written(path, steps=1)
     synced: list[int] = []
     sync = os.fsync
 

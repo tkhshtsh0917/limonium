@@ -7,24 +7,16 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from running_setup import carried, lines_of, opened
+from running_setup import lines_of, written
 
 from limonium.contract import entry_line
 from limonium.local import FileLog, StoredTaskError
 
 
-def _written(path: Path, steps: int = 2) -> list[bytes]:
-    with FileLog(path) as log:
-        episode, _ = opened(1, log)
-        carried(episode, 1, steps=steps)
-
-    return lines_of(path)
-
-
 @pytest.mark.parametrize("kept", [0, 1, 37])
 def test_a_last_line_cut_off_before_its_end_is_removed_from_the_file(tmp_path: Path, kept: int) -> None:
     path = tmp_path / "acme.jsonl"
-    lines = _written(path)
+    lines = written(path)
     whole = path.read_bytes()
     path.write_bytes(whole[: len(whole) - len(lines[-1]) - 1 + kept])
 
@@ -36,7 +28,7 @@ def test_a_last_line_cut_off_before_its_end_is_removed_from_the_file(tmp_path: P
 
 def test_a_log_that_was_cut_off_goes_on_from_its_last_whole_line(tmp_path: Path) -> None:
     path = tmp_path / "acme.jsonl"
-    lines = _written(path)
+    lines = written(path)
     path.write_bytes(path.read_bytes()[:-5])
 
     with FileLog(path) as log:
@@ -61,7 +53,7 @@ def test_a_whole_line_that_does_not_read_as_the_log_stops_the_opening(
     tmp_path: Path, damage: Callable[[list[bytes]], list[bytes]], message: str
 ) -> None:
     path = tmp_path / "acme.jsonl"
-    path.write_bytes(b"".join(line + b"\n" for line in damage(_written(path))))
+    path.write_bytes(b"".join(line + b"\n" for line in damage(written(path))))
     before = path.read_bytes()
 
     with pytest.raises(StoredTaskError, match=message):
@@ -72,7 +64,7 @@ def test_a_whole_line_that_does_not_read_as_the_log_stops_the_opening(
 
 def test_a_log_whose_opening_failed_lets_go_of_its_file(tmp_path: Path) -> None:
     path = tmp_path / "acme.jsonl"
-    lines = _written(path)
+    lines = written(path)
     path.write_bytes(b"".join(line + b"\n" for line in lines[1:]))
 
     with pytest.raises(StoredTaskError) as failed:

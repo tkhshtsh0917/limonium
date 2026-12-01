@@ -39,3 +39,12 @@ def carried(episode: Episode, index: int, steps: int | None = None) -> None:
 
 def lines_of(path: Path) -> list[bytes]:
     return path.read_bytes().split(b"\n")[:-1]
+
+
+def written(path: Path, steps: int = 2) -> list[bytes]:
+    """Write the log of case 1 after ``steps`` steps to ``path``, and return its lines."""
+    with FileLog(path) as log:
+        episode, _ = opened(1, log)
+        carried(episode, 1, steps=steps)
+
+    return lines_of(path)
