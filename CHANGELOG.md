@@ -2,9 +2,9 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-02)
 
-### What is new so far
+### What it holds
 
 - The contract, still a draft at version 0: a `MODEL_CALLED` op may state the `purpose` of the call, written as lowercase names joined by dots (`advice.stop`), and has a fourth role, `helper`, for a call that decides nothing in the state. A call of a helper must state its purpose. Logs that 0.1.0 wrote remain valid. The conformance data holds the new vocabulary, and its story a call of a helper.
 - The contract: the op `RUN_RESUMED`, written by the kernel with no fields. It says that the process that wrote the entries before it stopped there and another went on, and that the step it was in ended, at whatever point it stopped. It changes nothing in the state but its position. The conformance story holds one.
