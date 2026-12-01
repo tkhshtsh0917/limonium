@@ -7,6 +7,7 @@ from __future__ import annotations
 AFTER_ANSWER = "after_answer"
 NO_SUCH_TOOL = "no_such_tool"
 SOURCE_NOT_FOUND = "source_not_found"
+ALREADY_SEARCHED = "already_searched"
 
 # The key under which the limits of the harness are put on record in the settings of the task.
 HARNESS = "harness"
@@ -14,6 +15,8 @@ HARNESS = "harness"
 ADVISERS = "advisers"
 # The key, among those limits, under which the writer of notes is named.
 STATE_WRITER = "state_writer"
+# The key, among those limits, that says what becomes of a repeated search, when it is not carried out again.
+REPEATS = "repeats"
 
 # The kind of a rejected proposal that is a stretch of output, not an element.
 OUTPUT = "output"

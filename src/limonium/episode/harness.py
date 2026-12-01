@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from ..gates import RateDetection
 from ..ports import Exhaustion, FetchTool, Renderer, SearchAdviser, SearchTool, StateWriter, StopAdviser
@@ -10,6 +11,13 @@ from ..ports import Exhaustion, FetchTool, Renderer, SearchAdviser, SearchTool, 
 
 class EpisodeError(RuntimeError):
     """The episode was driven out of turn: a step without a context, or anything after the end."""
+
+
+class Repeats(StrEnum):
+    """What becomes of a search the task has issued before: it is carried out again, or turned down."""
+
+    CARRIED_OUT = "carried_out"
+    TURNED_DOWN = "turned_down"
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +36,8 @@ class Harness:
     let through as it is. `exhaustion` tells for which questions the search has run dry. `advisers`
     are asked about stops and searches; what they say is recorded and changes nothing. `state_writer`
     writes notes on the task after every step that does not end it; a renderer may show them.
+    `repeats` says whether a search the task has issued before is carried out again. Over a corpus
+    that does not change it brings the same documents, and turning it down tells the model so.
     """
 
     search: SearchTool
@@ -39,3 +49,4 @@ class Harness:
     exhaustion: Exhaustion = field(default_factory=RateDetection)
     advisers: Advisers = field(default_factory=Advisers)
     state_writer: StateWriter | None = None
+    repeats: Repeats = Repeats.CARRIED_OUT

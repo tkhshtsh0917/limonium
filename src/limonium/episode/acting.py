@@ -8,14 +8,23 @@ from ..kernel import KERNEL
 from ..parse import Open, Search
 from ..ports import SourceNotFound
 from .exchange import record_advice
-from .names import NO_SUCH_TOOL, SOURCE_NOT_FOUND
+from .harness import Repeats
+from .names import ALREADY_SEARCHED, NO_SUCH_TOOL, SOURCE_NOT_FOUND
 from .turn import Rejected, Turn
 
 
 def search(proposal: Search, turn: Turn) -> None:
-    """Issue a search, record the documents it returns, and record what it returned."""
+    """Issue a search, record the documents it returns, and record what it returned.
+
+    Raises:
+        Rejected: if the task has issued the search before and the harness turns repeated searches down.
+    """
     tool = turn.harness.search
     query = query_id(tool.name, proposal.query)
+
+    if turn.harness.repeats is Repeats.TURNED_DOWN and query in turn.kernel.state.queries:
+        raise Rejected(ALREADY_SEARCHED, {"query": proposal.query})
+
     body: dict[str, CanonicalValue] = {"query_id": query, "text": proposal.query, "tool": tool.name}
 
     if proposal.question is not None:

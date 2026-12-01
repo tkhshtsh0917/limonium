@@ -66,7 +66,7 @@ def document_text(view: TaskView, raw_blob: str) -> str:
 
 def _rejection(body: _Body) -> str:
     detail = body.get("detail", {})
-    shown = next((str(detail[key]) for key in ("quote", "reference", "url", "fragment") if key in detail), "")
+    shown = next((str(detail[key]) for key in ("quote", "reference", "url", "fragment", "query") if key in detail), "")
     suffix = f': "{shown}"' if shown else ""
 
     return f"Not accepted ({body['kind']}, {body['reason_code']}){suffix}"

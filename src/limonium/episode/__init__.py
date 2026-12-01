@@ -11,15 +11,27 @@ Rewards are not returned from a step. They are computed from the log afterwards.
 from ..ports import Completion
 from .driving import Policy, carry_out
 from .episode import Episode
-from .harness import Advisers, EpisodeError, Harness
-from .names import ADVISERS, AFTER_ANSWER, HARNESS, NO_SUCH_TOOL, OUTPUT, SOURCE_NOT_FOUND, STATE_WRITER
+from .harness import Advisers, EpisodeError, Harness, Repeats
+from .names import (
+    ADVISERS,
+    AFTER_ANSWER,
+    ALREADY_SEARCHED,
+    HARNESS,
+    NO_SUCH_TOOL,
+    OUTPUT,
+    REPEATS,
+    SOURCE_NOT_FOUND,
+    STATE_WRITER,
+)
 
 __all__ = [
     "ADVISERS",
     "AFTER_ANSWER",
+    "ALREADY_SEARCHED",
     "HARNESS",
     "NO_SUCH_TOOL",
     "OUTPUT",
+    "REPEATS",
     "SOURCE_NOT_FOUND",
     "STATE_WRITER",
     "Advisers",
@@ -28,5 +40,6 @@ __all__ = [
     "EpisodeError",
     "Harness",
     "Policy",
+    "Repeats",
     "carry_out",
 ]
