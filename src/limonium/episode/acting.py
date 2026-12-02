@@ -17,12 +17,12 @@ def search(proposal: Search, turn: Turn) -> None:
     """Issue a search, record the documents it returns, and record what it returned.
 
     Raises:
-        Rejected: if the task has issued the search before and the harness turns repeated searches down.
+        Rejected: if the harness turns repeated searches down and the search returned before.
     """
     tool = turn.harness.search
     query = query_id(tool.name, proposal.query)
 
-    if turn.harness.repeats is Repeats.TURNED_DOWN and query in turn.kernel.state.queries:
+    if turn.harness.repeats is Repeats.TURNED_DOWN and _returned_before(query, turn):
         raise Rejected(ALREADY_SEARCHED, {"query": proposal.query})
 
     body: dict[str, CanonicalValue] = {"query_id": query, "text": proposal.query, "tool": tool.name}
@@ -43,6 +43,16 @@ def search(proposal: Search, turn: Turn) -> None:
         results.append({"url": document.url, "raw_blob": blob_id(document.content)})
 
     turn.kernel.record(OpType.QUERY_RETURNED, KERNEL, {"query_id": query, "results": results, "wall_ms": wall_ms})
+
+
+def _returned_before(query: str, turn: Turn) -> bool:
+    """Tell whether the task issued ``query`` before and got back what it returned.
+
+    A search whose process stopped before it returned brought the task nothing, so it may be made again.
+    """
+    known = turn.kernel.state.queries.get(query)
+
+    return known is not None and any(issue.returned is not None for issue in known.issues)
 
 
 def _ask_for_advice(query: str, question: CanonicalValue | None, turn: Turn) -> None:
