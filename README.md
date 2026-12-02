@@ -146,7 +146,7 @@ print(sum(entry.op.type is OpType.RUN_RESUMED for entry in saved.entries))
 1
 ```
 
-Going on records `RUN_RESUMED`. The step a task stopped in ends there, at whatever point it stopped; here it stopped between steps, so nothing was lost. A replay of the task stops where the task stopped and goes on the same way, so the log stays a record of what happened. A task whose process stopped before its first step began is not resumed: open it again.
+Going on records `RUN_RESUMED`. The step a task stopped in ends there, at whatever point it stopped; here it stopped between steps, so nothing was lost. A replay of the task stops where the task stopped and goes on the same way, so the log stays a record of what happened. A task whose process stopped before its first step began is not resumed: `discard_opening` empties what its opening recorded, and the task is opened again.
 
 ## What is implemented
 

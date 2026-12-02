@@ -14,6 +14,7 @@ from .layout import latest_manifest, task_directory
 from .lines import names_log, referenced_blobs
 from .manifest import Manifest
 from .segments import write_segment
+from .tail import held_by_one_writer
 
 
 def save_task(root: Path | str, name: str, entries: Sequence[Entry], blobs: BlobStore) -> int:
@@ -24,13 +25,24 @@ def save_task(root: Path | str, name: str, entries: Sequence[Entry], blobs: Blob
     written and the generation stays.
 
     Raises:
-        StoredTaskError: if ``name`` cannot be used, if what was written under it is not the start
-            of ``entries``, or if another writer wrote the next generation in the meantime.
+        StoredTaskError: if ``name`` cannot be used, if another writer holds the task, if what was
+            written under it is not the start of ``entries``, or if another writer wrote the next
+            generation in the meantime.
         LogInvariantError: if ``entries`` is not a valid log.
         BlobNotFound: if a blob the entries refer to is not in ``blobs``.
     """
     root = Path(root)
     directory = task_directory(root, name)
+    lock = held_by_one_writer(directory)
+
+    try:
+        return _saved(root, directory, name, entries, blobs)
+    finally:
+        lock.close()
+
+
+def _saved(root: Path, directory: Path, name: str, entries: Sequence[Entry], blobs: BlobStore) -> int:
+    """Write what is new in ``entries`` as the next generation of the task in ``directory``, which this writer holds."""
     previous = latest_manifest(directory)
 
     _expect_continued(previous, entries, name)

@@ -12,13 +12,12 @@ from ..kernel import Ports
 from ..memory import MemoryLog
 from ..ports import Clock
 from .blobs import DirectoryBlobStore
-from .generations import commit, next_manifest
-from .layout import latest_manifest, task_directory
-from .lines import referenced_blobs
+from .layout import task_directory
 from .loading import load_task
-from .openlog import OPEN, adopt_segment, renamed_to_segment
+from .openlog import OPEN, adopt_segment
 from .running import FileLog
-from .tail import open_locked
+from .steps import emptied, expect_discardable, generation_of, synced
+from .tail import held_by_one_writer
 
 
 class RunningTask:
@@ -27,6 +26,7 @@ class RunningTask:
     The log joins the entries synced so far with the open log, `open.jsonl`, which holds every entry
     since and is on disk as each is recorded. `sync` turns the open log into the next segment and
     writes the next generation. Opening finishes a sync that stopped after the open log was renamed.
+    A task whose opening stopped before its first step is opened again after `discard_opening`.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.
@@ -35,14 +35,13 @@ class RunningTask:
     def __init__(self, root: Path | str, name: str) -> None:
         self._root = Path(root)
         self._directory = task_directory(self._root, name)
-        self._directory.mkdir(parents=True, exist_ok=True)
-        self._lock = open_locked(self._directory / "writer.lock")
+        self._lock = held_by_one_writer(self._directory)
         self.blobs = DirectoryBlobStore(self._root)
 
         try:
             adopt_segment(self._root, self._directory)
-            manifest = latest_manifest(self._directory)
-            self._synced = load_task(self._root, name).entries if manifest is not None else ()
+            self._generation = generation_of(self._directory)
+            self._synced = load_task(self._root, name).entries if self._generation else ()
             self._open = FileLog(self._directory / OPEN, first=len(self._synced) + 1)
         except BaseException:
             self._lock.close()
@@ -68,23 +67,34 @@ class RunningTask:
         """Turn the open log into the next segment and write the next generation. Return the latest generation.
 
         When nothing was recorded since the last sync, nothing is written.
+
+        Raises:
+            StoredTaskError: if another writer wrote a generation since. Nothing is changed then.
         """
         opened, entries = self._open.entries(), self.entries()
-        manifest = latest_manifest(self._directory)
 
-        if not opened:
-            return 0 if manifest is None else manifest.generation
+        if opened:
+            self._generation = synced(self._directory, self._generation, entries, opened[0].seq, self.blobs)
+            self._reopened(tuple(entries))
 
-        segment = renamed_to_segment(self._directory, entries, opened[0].seq)
-        generation = commit(
-            self._directory, next_manifest(manifest, entries, segment, referenced_blobs(entries, self.blobs))
-        )
+        return self._generation
 
+    def discard_opening(self) -> None:
+        """Remove what an opening that stopped before the first step recorded, so the task can be opened again.
+
+        Raises:
+            StoredTaskError: if the task began its first step, or entries of it were synced.
+        """
+        expect_discardable(self._directory, len(self._synced), self._open.entries())
         self._open.close()
-        self._synced = tuple(entries)
-        self._open = FileLog(self._directory / OPEN, first=len(entries) + 1)
+        emptied(self._directory)
+        self._reopened(self._synced)
 
-        return generation
+    def _reopened(self, synced: Sequence[Entry]) -> None:
+        """Open the open log again, after the entries ``synced`` that the segments hold."""
+        self._open.close()
+        self._synced = tuple(synced)
+        self._open = FileLog(self._directory / OPEN, first=len(synced) + 1)
 
     def close(self) -> None:
         """Let go of the open log and of the task, so that another writer may open it."""

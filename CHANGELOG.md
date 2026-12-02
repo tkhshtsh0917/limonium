@@ -2,6 +2,14 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
+## 0.2.1 (unreleased)
+
+### Fixed
+
+- Saving a task under a name that a running task holds wrote a broken generation at the next sync of the running task: its segments overlapped, and the task could not be opened again. `save_task` now holds the task for its one writer, as `RunningTask` does, and stops when another writer holds it. `RunningTask.sync` stops, changing nothing, when another writer wrote a generation since the task was opened or last synced.
+- A running task whose process stopped before its first step began could be neither resumed nor opened again under its name. `RunningTask.discard_opening` empties what such an opening recorded, so that the task can be opened again; it refuses a task that began its first step or whose opening was synced.
+- With repeated searches turned down, a search whose process stopped before it returned was turned down when it was made again after going on, so the task never got its documents. A search now counts as made once it has returned.
+
 ## 0.2.0 (2026-12-02)
 
 ### What it holds
