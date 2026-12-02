@@ -4,14 +4,14 @@ Deterministic memory harness for information-seeking agents: lossless evidence, 
 
 ## Status
 
-Early development. 0.2.0 is the latest version, and every interface may still change.
+Early development. 0.2.1 is the latest version, and every interface may still change.
 
 | Version | Goal | State |
 | --- | --- | --- |
 | 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | Released |
 | 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | Released |
 
-What 0.2.0 holds is listed under [What is implemented](#what-is-implemented), and [Usage](#usage) shows how to run it. [Idea](#idea) describes the design the project is working towards.
+What 0.2.1 holds is listed under [What is implemented](#what-is-implemented), and [Usage](#usage) shows how to run it. [Idea](#idea) describes the design the project is working towards.
 
 What each version holds, and what is known not to work in it, is in the [changelog](CHANGELOG.md).
 
@@ -30,10 +30,10 @@ An agent that searches for information has to keep track of what it has found, w
 limonium is installed from this repository; it is not published to a package index. It needs Python 3.11 or later and nothing else.
 
 ```bash
-pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.2.0"
+pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.2.1"
 ```
 
-This installs 0.2.0. The README on the main branch describes what is there now, which can be newer: the [changelog](CHANGELOG.md) says what came with which version.
+This installs 0.2.1. The README on the main branch describes what is there now, which can be newer: the [changelog](CHANGELOG.md) says what came with which version.
 
 Counting tokens with a model's own tokenizer needs the extra: write `limonium[tokenizers]` in place of `limonium`.
 
