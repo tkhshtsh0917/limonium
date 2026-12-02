@@ -9,6 +9,18 @@ from ..contract import Entry, OpValidationError, parse_entry_line
 from .durable import sync_directory, sync_file
 from .errors import StoredTaskError
 
+# The file a writer of a task holds a lock on, whether it runs the task or saves it.
+WRITER_LOCK = "writer.lock"
+
+
+def held_by_one_writer(directory: Path) -> BinaryIO:
+    """Hold the lock of the task in ``directory`` for this writer, creating the directory if need be.
+
+    Raises:
+        StoredTaskError: if another writer holds the task.
+    """
+    return open_locked(directory / WRITER_LOCK)
+
 
 def open_locked(path: Path) -> BinaryIO:
     """Open ``path`` to read and to add at its end, creating it if need be, and keep it from any other writer.
