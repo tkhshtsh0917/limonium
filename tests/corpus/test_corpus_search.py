@@ -73,3 +73,29 @@ def test_a_corpus_holds_each_url_once_and_a_search_returns_something() -> None:
 
     with pytest.raises(ValueError, match="no site"):
         Document("no-host", "text")
+
+
+TITLED = [
+    Document("https://wiki.example/Acme", "It was founded in 1999 in Nagoya.", title="Acme"),
+    Document("https://wiki.example/Toys", "Acme makes toys, and Acme sells them.", title="Toys"),
+]
+
+
+def test_a_document_is_found_by_its_title_but_only_its_text_is_returned() -> None:
+    search = CorpusSearch("titled@1", TITLED)
+    found = search.search("Acme founded")
+
+    assert search.name == f"titled@1+fts5@{sqlite3.sqlite_version}+unicode61+k5+title1"
+    assert found[0].url == "https://wiki.example/Acme"
+    assert found[0].content == TITLED[0].text.encode()
+
+
+def test_the_weight_of_a_title_decides_how_much_it_counts_against_the_text() -> None:
+    def first(weight: float) -> str:
+        return _urls(CorpusSearch("titled@1", TITLED, title_weight=weight), "Acme")[0]
+
+    assert first(10) == "https://wiki.example/Acme"
+    assert first(0) == "https://wiki.example/Toys"
+
+    with pytest.raises(ValueError, match="weighs"):
+        CorpusSearch("titled@1", TITLED, title_weight=-1)
