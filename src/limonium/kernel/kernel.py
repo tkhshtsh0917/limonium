@@ -15,6 +15,7 @@ from ..contract import (
     Polarity,
     QuoteLimits,
     QuoteRejected,
+    QuoteRejection,
     State,
     advance,
     anchor_quote,
@@ -164,10 +165,13 @@ class Kernel:
         """Finish recording a fetched source that the process recording it stopped in. See `unfinished_source`."""
         finish_source(self, self._ports.extractor, url, raw_blob, status)
 
-    def anchor(self, claim_id: str, quote: str, polarity: Polarity) -> None:
+    def anchor(
+        self, claim_id: str, quote: str, polarity: Polarity, not_found: QuoteRejection = QuoteRejection.NOT_FOUND
+    ) -> None:
         """Anchor ``quote`` to the claim, or record why it was rejected.
 
-        The quote is searched in the texts that a source still serves, the most recent first.
+        The quote is searched in the texts that a source still serves, the most recent first. A quote
+        that is not found is rejected for ``not_found``, which the caller may name otherwise.
         """
         texts = [
             (text_blob, self._ports.blobs.get(text_blob))
@@ -178,7 +182,8 @@ class Kernel:
         try:
             anchor = anchor_quote(quote, texts, self._quote_limits)
         except QuoteRejected as error:
-            self.reject(QUOTE, error.reason.value, {"claim_id": claim_id, "polarity": polarity.value, "quote": quote})
+            reason = not_found if error.reason is QuoteRejection.NOT_FOUND else error.reason
+            self.reject(QUOTE, reason.value, {"claim_id": claim_id, "polarity": polarity.value, "quote": quote})
             return
 
         self.propose(OpType.LINK_ANCHORED, KERNEL, link_body(claim_id, anchor, polarity))

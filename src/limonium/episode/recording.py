@@ -2,8 +2,22 @@
 
 from __future__ import annotations
 
-from ..contract import CanonicalValue, OpType, Origin, Outcome, hypothesis_id, question_id, text_claim_id
+from collections.abc import Mapping
+from typing import cast
+
+from ..contract import (
+    CanonicalValue,
+    OpType,
+    Origin,
+    Outcome,
+    QuoteRejection,
+    hypothesis_id,
+    norm_v1,
+    question_id,
+    text_claim_id,
+)
 from ..parse import Close, DeadEnd, Guess, NewQuestion, Note, Retract, Unparsed
+from .harness import QuoteRepeats
 from .names import OUTPUT
 from .turn import Turn
 
@@ -21,7 +35,23 @@ def note_claim(proposal: Note, turn: Turn) -> None:
         turn.labels[proposal.label] = claim
 
     for quote in proposal.quotes:
-        turn.kernel.anchor(claim, quote.text, quote.polarity)
+        turn.kernel.anchor(claim, quote.text, quote.polarity, _not_found(claim, quote.text, turn))
+
+
+def _not_found(claim: str, quote: str, turn: Turn) -> QuoteRejection:
+    """Return what ``quote`` is rejected for if it is not found: again, when the harness asks and it was not before."""
+    if turn.harness.quote_repeats is QuoteRepeats.SAME_REASON:
+        return QuoteRejection.NOT_FOUND
+
+    missed = (QuoteRejection.NOT_FOUND.value, QuoteRejection.NOT_FOUND_AGAIN.value)
+    details = [
+        cast("Mapping[str, str]", entry.op.body["detail"])
+        for entry in turn.kernel.entries()
+        if entry.op.type is OpType.PROPOSAL_REJECTED and entry.op.body["reason_code"] in missed
+    ]
+    before = {(detail["claim_id"], norm_v1(detail["quote"])) for detail in details}
+
+    return QuoteRejection.NOT_FOUND_AGAIN if (claim, norm_v1(quote)) in before else QuoteRejection.NOT_FOUND
 
 
 def _new_claim(proposal: Note, turn: Turn) -> str:

@@ -15,6 +15,8 @@ class QuoteRejection(StrEnum):
     TOO_SHORT = "quote_too_short"
     TOO_LONG = "quote_too_long"
     NOT_FOUND = "quote_not_found"
+    # Not found, when the same quote for the same claim was not found before. Only a harness that asks for it says so.
+    NOT_FOUND_AGAIN = "quote_not_found_again"
 
 
 class QuoteRejected(ValueError):

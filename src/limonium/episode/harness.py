@@ -20,6 +20,17 @@ class Repeats(StrEnum):
     TURNED_DOWN = "turned_down"
 
 
+class QuoteRepeats(StrEnum):
+    """What a quote that is not found is rejected for, when the same quote for the same claim was not found before.
+
+    It is always looked for again: a document that came in since may hold it. `TOLD_AGAIN` rejects it
+    as ``quote_not_found_again`` rather than ``quote_not_found``, so that the model is told it repeats itself.
+    """
+
+    SAME_REASON = "same_reason"
+    TOLD_AGAIN = "told_again"
+
+
 @dataclass(frozen=True, slots=True)
 class Advisers:
     """Who is asked for advice during an episode, if anyone. What they say is recorded and changes nothing."""
@@ -38,6 +49,7 @@ class Harness:
     writes notes on the task after every step that does not end it; a renderer may show them.
     `repeats` says whether a search the task has issued before is carried out again. Over a corpus
     that does not change it brings the same documents, and turning it down tells the model so.
+    `quote_repeats` says whether a quote not found again for the same claim is told so.
     """
 
     search: SearchTool
@@ -50,3 +62,4 @@ class Harness:
     advisers: Advisers = field(default_factory=Advisers)
     state_writer: StateWriter | None = None
     repeats: Repeats = Repeats.CARRIED_OUT
+    quote_repeats: QuoteRepeats = QuoteRepeats.SAME_REASON
