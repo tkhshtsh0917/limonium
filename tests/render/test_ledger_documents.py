@@ -65,4 +65,4 @@ def test_a_step_without_documents_is_shown_whole_whatever_the_budget() -> None:
     thoughts = "Thinking it over. " * 50
     context = take(open_episode(budget=10), thoughts)
 
-    assert context.endswith(f"\nLast step:\n{thoughts}\n")
+    assert context.endswith(f"\nLast step:\n{thoughts.strip()}\n")

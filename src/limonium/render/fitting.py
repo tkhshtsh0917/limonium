@@ -8,7 +8,7 @@ from typing import cast
 from ..contract import Entry, OpType
 from ..ports import TaskView, TokenCounter
 from .excerpt import excerpt, shares
-from .history import document_text, step_lines, whole
+from .history import PastOutput, document_text, step_lines, whole
 from .terms import words_of
 
 
@@ -20,15 +20,17 @@ def fitted(
     allowance: int,
     counter: TokenCounter,
     laid_out: Callable[[list[str]], str],
+    past: PastOutput = PastOutput.OUTSIDE_THINKING,
 ) -> str:
     """Return the account of ``entries`` as ``laid_out`` writes it, with its documents cut down to ``allowance`` tokens.
 
     An account that fits is returned whole. Otherwise the documents share what the other lines leave
-    of the allowance, and each shows the passages around ``terms``.
+    of the allowance, and each shows the passages around ``terms``. ``past`` says how what the model
+    wrote is shown.
     """
 
     def account(shown: Callable[[str], str]) -> str:
-        return laid_out([line for entry in entries for line in step_lines(entry, view, names, shown)])
+        return laid_out([line for entry in entries for line in step_lines(entry, view, names, shown, past)])
 
     if counter.count(account(whole)) <= allowance:
         return account(whole)

@@ -59,4 +59,4 @@ def test_another_file_gives_another_name(words: Path, tmp_path: Path) -> None:
 def test_a_renderer_takes_the_counter_into_its_name(words: Path) -> None:
     counter: TokenCounter = TokenizerCount(words, "words")
 
-    assert Ledger(counter).name == f"ledger@1+greedy+break_even+rho10+{counter.name}"
+    assert Ledger(counter).name == f"ledger@2+greedy+break_even+rho10+{counter.name}"

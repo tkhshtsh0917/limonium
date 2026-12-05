@@ -22,8 +22,8 @@ def test_the_first_context_is_the_guide_and_the_question_as_the_one_open_questio
 def test_the_name_says_how_the_renderer_chooses_rewrites_and_counts() -> None:
     renderer = Ledger(selection=Selection.RANKED, rewrite=Rewrite.NEVER, prices=Prices(uncached=5))
 
-    assert renderer.name == "ledger@1+ranked+never+rho5+bytes4@1"
-    assert Ledger().name == "ledger@1+greedy+break_even+rho10+bytes4@1"
+    assert renderer.name == "ledger@2+ranked+never+rho5+bytes4@1"
+    assert Ledger().name == "ledger@2+greedy+break_even+rho10+bytes4@1"
 
 
 def test_the_estimate_of_a_context_is_the_count_of_its_tokens() -> None:

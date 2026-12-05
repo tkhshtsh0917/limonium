@@ -37,8 +37,8 @@ def _contexts(renderer: EvolvingReport, outputs: list[str]) -> list[str]:
 def test_the_report_guide_asks_for_a_report_and_the_name_says_how_tokens_are_counted() -> None:
     assert REPORT_GUIDE.text(QuoteLimits()).startswith(guide(QuoteLimits()))
     assert "<report>REPORT</report>" in REPORT_GUIDE.text(QuoteLimits())
-    assert EvolvingReport().name == "evolving_report@0+bytes4@1"
-    assert EvolvingReport(guide=NO_GUIDE).name == "evolving_report@0+bytes4@1+guide:none"
+    assert EvolvingReport().name == "evolving_report@1+bytes4@1"
+    assert EvolvingReport(guide=NO_GUIDE).name == "evolving_report@1+bytes4@1+guide:none"
 
 
 def test_the_latest_report_outside_thinking_is_shown_and_kept_until_another_one_replaces_it() -> None:
