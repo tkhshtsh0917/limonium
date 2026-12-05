@@ -2,6 +2,26 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
+## 0.2.2 (unreleased)
+
+### Added
+
+- A `Document` may carry the `title` of the page it comes from. When a corpus has titles, `CorpusSearch` indexes them as a column of their own, weighed against the text by `title_weight` (1 unless given), so that a document is found by the name of its page even where its text does not say it. Only the text is returned and quoted. A corpus without titles is indexed, ranked and named as before.
+- `Harness.quote_repeats`: with `QuoteRepeats.TOLD_AGAIN`, a quote that is not found, when the same quote for the same claim was not found before, is rejected for the reason `quote_not_found_again`, and the context says what to do next. The quote is always looked for again, since a document fetched since may hold it. By default (`QuoteRepeats.SAME_REASON`) it is rejected for `quote_not_found` as before. A harness that tells repeats so names the setting in the settings of its task, and a replay reads it back.
+
+### Changed
+
+- Every renderer shows what the model wrote in a step before without its thinking, and without the blank lines around it: as the parser read it. The context no longer depends on how the model's template opened its turn, or on whether the model thought. The renderers move up a version: `append_only@3`, `ledger@2`, `evolving_report@1`, `belief_freeform@1`. Given `past=PastOutput.AS_WRITTEN`, a renderer shows the output as it was written, under its former version.
+
+### Names a log records
+
+| Name | What it names |
+| --- | --- |
+| `ledger@2`, `append_only@3`, `evolving_report@1`, `belief_freeform@1` | The renderers that show past outputs without their thinking. With `PastOutput.AS_WRITTEN`, the former versions `ledger@1`, `append_only@2`, `evolving_report@0`, `belief_freeform@0` |
+| `{search tool}+title{weight}` | The search over a fixed corpus whose documents have titles, with the weight of a title |
+| `quote_not_found_again` | The reason a quote not found again for the same claim is rejected for, when the harness tells repeats so |
+| `quote_repeats` | The setting of the harness that does so, in the settings of the task |
+
 ## 0.2.1 (2026-12-02)
 
 ### Fixed
