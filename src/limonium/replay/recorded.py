@@ -8,7 +8,17 @@ from collections.abc import Sequence
 from typing import cast
 
 from ..contract import Entry, OpType, QuoteLimits, criteria_from
-from ..episode import ADVISERS, HARNESS, NO_SUCH_TOOL, REPEATS, STATE_WRITER, Harness, Repeats
+from ..episode import (
+    ADVISERS,
+    HARNESS,
+    NO_SUCH_TOOL,
+    QUOTE_REPEATS,
+    REPEATS,
+    STATE_WRITER,
+    Harness,
+    QuoteRepeats,
+    Repeats,
+)
 from ..kernel import TaskSpec
 from ..ports import BlobStore, Exhaustion, Fetched, Renderer
 from .advisers import recorded_advisers
@@ -64,6 +74,7 @@ def recorded_harness(
         advisers=recorded_advisers(part, blobs, limits.get(ADVISERS, {})),
         state_writer=recorded_writer(part, blobs, limits.get(STATE_WRITER)),
         repeats=Repeats(limits.get(REPEATS, Repeats.CARRIED_OUT.value)),
+        quote_repeats=QuoteRepeats(limits.get(QUOTE_REPEATS, QuoteRepeats.SAME_REASON.value)),
     )
 
 

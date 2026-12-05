@@ -17,6 +17,8 @@ ADVISERS = "advisers"
 STATE_WRITER = "state_writer"
 # The key, among those limits, that says what becomes of a repeated search, when it is not carried out again.
 REPEATS = "repeats"
+# The key, among those limits, that says a quote not found again is told so, when it is.
+QUOTE_REPEATS = "quote_repeats"
 
 # The kind of a rejected proposal that is a stretch of output, not an element.
 OUTPUT = "output"

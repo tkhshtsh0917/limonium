@@ -9,8 +9,8 @@ from ..contract import CanonicalValue, OpType, question_id
 from ..kernel import KERNEL, Kernel, Ports, TaskSpec
 from ..parse import PARSER
 from ..ports import SearchAdviser, StopAdviser
-from .harness import Harness, Repeats
-from .names import ADVISERS, HARNESS, REPEATS, STATE_WRITER
+from .harness import Harness, QuoteRepeats, Repeats
+from .names import ADVISERS, HARNESS, QUOTE_REPEATS, REPEATS, STATE_WRITER
 
 
 def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
@@ -31,6 +31,9 @@ def open_task(spec: TaskSpec, ports: Ports, harness: Harness) -> Kernel:
 
     if harness.repeats is not Repeats.CARRIED_OUT:
         limits[REPEATS] = harness.repeats.value
+
+    if harness.quote_repeats is not QuoteRepeats.SAME_REASON:
+        limits[QUOTE_REPEATS] = harness.quote_repeats.value
 
     components = {"parser": PARSER, "renderer": harness.renderer.name, "exhaustion": harness.exhaustion.name}
     kernel = Kernel.open(replace(spec, settings={**spec.settings, HARNESS: limits}), ports, components)

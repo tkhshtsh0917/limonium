@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any, cast
 
 from ..calls import is_policy_call
-from ..contract import Entry, OpType
+from ..contract import Entry, OpType, QuoteRejection
 from ..gates import CITED_NOT_CITABLE, CONFLICT_BLOCKING, REQUIRED_OPEN, UNKNOWN_REFERENCE
 from ..parse import outside_thinking
 from ..ports import TaskView
@@ -20,6 +20,12 @@ _WHY_NOT = {
 }
 
 _Body = Mapping[str, Any]
+
+# What to do next, after a rejection the model keeps running into.
+_NEXT = {
+    QuoteRejection.NOT_FOUND_AGAIN.value: "It was not found before either: copy the words of a document as they stand, "
+    "or take the claim back."
+}
 
 
 class PastOutput(StrEnum):
@@ -100,7 +106,9 @@ def _rejection(body: _Body) -> str:
     shown = next((str(detail[key]) for key in ("quote", "reference", "url", "fragment", "query") if key in detail), "")
     suffix = f': "{shown}"' if shown else ""
 
-    return f"Not accepted ({body['kind']}, {body['reason_code']}){suffix}"
+    hint = _NEXT.get(str(body["reason_code"]))
+
+    return f"Not accepted ({body['kind']}, {body['reason_code']}){suffix}" + (f" {hint}" if hint else "")
 
 
 def _veto(body: _Body) -> str:
