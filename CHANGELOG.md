@@ -2,7 +2,7 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
-## 0.2.2 (unreleased)
+## 0.2.2 (2026-12-05)
 
 ### Added
 
