@@ -58,5 +58,5 @@ def test_without_a_writer_there_are_never_notes() -> None:
 
 
 def test_the_name_says_how_tokens_are_counted_and_which_guide_is_shown() -> None:
-    assert BeliefFreeform().name == "belief_freeform@0+bytes4@1"
-    assert BeliefFreeform(guide=NO_GUIDE).name == "belief_freeform@0+bytes4@1+guide:none"
+    assert BeliefFreeform().name == "belief_freeform@1+bytes4@1"
+    assert BeliefFreeform(guide=NO_GUIDE).name == "belief_freeform@1+bytes4@1+guide:none"

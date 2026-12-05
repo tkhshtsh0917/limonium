@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from enum import StrEnum
 from typing import Any, cast
 
 from ..calls import is_policy_call
 from ..contract import Entry, OpType
 from ..gates import CITED_NOT_CITABLE, CONFLICT_BLOCKING, REQUIRED_OPEN, UNKNOWN_REFERENCE
+from ..parse import outside_thinking
 from ..ports import TaskView
 
 _WHY_NOT = {
@@ -20,21 +22,50 @@ _WHY_NOT = {
 _Body = Mapping[str, Any]
 
 
+class PastOutput(StrEnum):
+    """How a renderer shows what the model wrote in a step before: without its thinking, or as it was written.
+
+    Without its thinking, the context is the same whatever the model's template opened its turn with,
+    and whether or not it thought; what is left is what the parser read.
+    """
+
+    OUTSIDE_THINKING = "outside_thinking"
+    AS_WRITTEN = "as_written"
+
+
+def versioned(renderer: str, shown_as_written: int, past: PastOutput) -> str:
+    """Return the name and version of ``renderer``: the one after ``shown_as_written`` unless past outputs are shown as written."""
+    return f"{renderer}@{shown_as_written if past is PastOutput.AS_WRITTEN else shown_as_written + 1}"
+
+
 def whole(text: str) -> str:
     """Show a document as it is."""
     return text
 
 
-def step_lines(entry: Entry, view: TaskView, names: dict[str, str], shown: Callable[[str], str] = whole) -> list[str]:
+def step_lines(
+    entry: Entry,
+    view: TaskView,
+    names: dict[str, str],
+    shown: Callable[[str], str] = whole,
+    past: PastOutput = PastOutput.OUTSIDE_THINKING,
+) -> list[str]:
     """Return the lines that ``entry`` adds to the account of its step.
 
     ``names`` gives the symbol of every claim and question. ``shown`` decides how much of a fetched
-    document appears.
+    document appears, and ``past`` how what the model wrote does.
     """
     body = entry.op.body
 
     if is_policy_call(entry):
-        return [view.blobs.get(cast(str, body["output_blob"])).decode("utf-8")]
+        output = view.blobs.get(cast(str, body["output_blob"])).decode("utf-8")
+
+        if past is PastOutput.AS_WRITTEN:
+            return [output]
+
+        output = outside_thinking(output).strip()
+
+        return [output] if output else []
 
     if entry.op.type is OpType.SOURCE_FETCHED:
         return [f"Document {body['url']}", shown(document_text(view, cast(str, body["raw_blob"])))]

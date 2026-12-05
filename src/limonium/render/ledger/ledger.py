@@ -1,10 +1,11 @@
-"""The renderer `ledger@1`, put together from its parts."""
+"""The renderer `ledger@2`, put together from its parts."""
 
 from __future__ import annotations
 
 from ...accounting import DEFAULT_PRICES, ByteEstimate, Prices
 from ...ports import Rendered, TaskView, TokenCounter
 from ..guides import STANDARD_GUIDE, Guide, guided_name, head
+from ..history import PastOutput, versioned
 from ..settled import Rewrite
 from .conclusions import settled_part
 from .last_step import last_step
@@ -27,11 +28,13 @@ class Ledger:
         rewrite: Rewrite = Rewrite.BREAK_EVEN,
         prices: Prices = DEFAULT_PRICES,
         guide: Guide = STANDARD_GUIDE,
+        past: PastOutput = PastOutput.OUTSIDE_THINKING,
     ) -> None:
         counter = counter or ByteEstimate()
-        self._guide = guide
+        self._guide, self._past = guide, past
         self.name = guided_name(
-            f"ledger@1+{selection.value}+{rewrite.value}+rho{prices.uncached}+{counter.name}", guide
+            f"{versioned('ledger', 1, past)}+{selection.value}+{rewrite.value}+rho{prices.uncached}+{counter.name}",
+            guide,
         )
         self._setup = Setup(counter, selection, rewrite, prices.uncached, self.name)
 
@@ -46,7 +49,7 @@ class Ledger:
         concluded = {claim for question in closed for claim in scene.closing_claims(question)}
         start = head(self._guide, view)
         working = working_part(setup, scene, concluded, budget * _QUOTES_PERCENT // 100)
-        last = last_step(setup.counter, scene, budget * _OBSERVATION_PERCENT // 100)
+        last = last_step(setup.counter, scene, budget * _OBSERVATION_PERCENT // 100, self._past)
 
         def fits(settled: str) -> bool:
             return setup.counter.count(start + settled + working + last) <= budget
