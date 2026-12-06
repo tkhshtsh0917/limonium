@@ -12,6 +12,7 @@ from ..kernel import Ports
 from ..memory import MemoryLog
 from ..ports import Clock
 from .blobs import DirectoryBlobStore
+from .errors import StoredTaskError
 from .layout import task_directory
 from .loading import load_task
 from .openlog import OPEN, adopt_segment
@@ -49,12 +50,18 @@ class RunningTask:
             self._generation = generation_of(self._root, name)
             self._synced = load_task(self._root, name).entries if self._generation else ()
             self._open = FileLog(self._directory / OPEN, first=len(self._synced) + 1)
+            self._failed = False
         except BaseException:
             self._lock.close()
             raise
 
     def append(self, entry: Entry) -> None:
-        """Add ``entry`` at the end of the open log, and return once it is on disk."""
+        """Add ``entry`` at the end of the open log, and return once it is on disk.
+
+        Raises:
+            StoredTaskError: if a sync of this task failed: close it and open it again.
+        """
+        self._expect_usable()
         self._open.append(entry)
 
     def entries(self) -> Sequence[Entry]:
@@ -75,13 +82,21 @@ class RunningTask:
         When nothing was recorded since the last sync, nothing is written.
 
         Raises:
-            StoredTaskError: if another writer wrote a generation since. Close the task and open it
-                again to go on after the latest generation.
+            StoredTaskError: if another writer wrote a generation since, or a sync of this task failed.
+                After a failed sync the task takes nothing more: close it and open it again.
         """
+        self._expect_usable()
         opened, entries = self._open.entries(), self.entries()
 
         if opened:
-            self._generation = synced(self._root, self._name, self._generation, entries, opened[0].seq, self.blobs)
+            try:
+                self._generation = synced(self._root, self._name, self._generation, entries, opened[0].seq, self.blobs)
+            except BaseException:
+                # The open log may be a segment now: nothing more is written through this task.
+                self._failed = True
+                self._open.close()
+                raise
+
             self._reopened(tuple(entries))
 
         return self._generation
@@ -90,12 +105,18 @@ class RunningTask:
         """Remove what an opening that stopped before the first step recorded, so the task can be opened again.
 
         Raises:
-            StoredTaskError: if the task began its first step, or entries of it were synced.
+            StoredTaskError: if the task began its first step, entries of it were synced, or a sync
+                of this task failed.
         """
+        self._expect_usable()
         expect_discardable(self._directory, len(self._synced), self._open.entries())
         self._open.close()
         emptied(self._directory)
         self._reopened(self._synced)
+
+    def _expect_usable(self) -> None:
+        if self._failed:
+            raise StoredTaskError(f"a sync of {self._name!r} failed: close the task and open it again")
 
     def _reopened(self, synced: Sequence[Entry]) -> None:
         """Open the open log again, after the entries ``synced`` that the segments hold."""

@@ -2,6 +2,12 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
+## Unreleased
+
+### Fixed
+
+- A `RunningTask` whose sync failed takes nothing more: `append`, `sync` and `discard_opening` raise `StoredTaskError` until the task is closed and opened again. Its open log could have become a segment by then, and an entry added to it went into a segment that a generation names, or was lost when the task was opened again.
+
 ## 0.3.0 (2026-12-06)
 
 Tasks kept in object storage: in any store of objects under the same keys, in an S3-compatible bucket, handed over between machines by epochs, and named at a point by tags.

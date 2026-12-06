@@ -40,9 +40,23 @@ def _lost(root: Path, first: Callable[[RunningTask], object]) -> list[Entry]:
             with pytest.raises(StoredTaskError, match="another writer"):
                 task.sync()
 
+        _refused_after_the_loss(root, task, recorded)
+
     assert not (root / "tasks" / "acme" / "sync.json").exists()
 
     return recorded
+
+
+def _refused_after_the_loss(root: Path, task: RunningTask, recorded: list[Entry]) -> None:
+    """Check that ``task`` takes nothing more after its lost sync, and that its files stay as they are."""
+    files = {path: path.read_bytes() for path in (root / "tasks").rglob("*") if path.is_file()}
+
+    for attempt in (lambda: task.append(recorded[-1]), task.sync, task.discard_opening):
+        with pytest.raises(StoredTaskError, match="close the task and open it again"):
+            attempt()
+
+    assert {path: path.read_bytes() for path in (root / "tasks").rglob("*") if path.is_file()} == files
+    assert list(task.entries()) == recorded
 
 
 def test_a_sync_that_loses_to_a_take_over_keeps_the_open_log(tmp_path: Path) -> None:
