@@ -11,6 +11,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 ### Fixed
 
 - A sync that lost to another writer, or stopped after its rename while another writer wrote a generation, copies its segment back to the open log instead of renaming it. A writer that came to name that segment in the meantime found it gone, and its generation could not be read. A sync that loses to a writer of the same segment leaves the entries to that writer's generation, which the notes of 0.3.0 left out when they said that the open log is kept.
+- `S3ObjectStore` counts a read or a page of a listing that the store answered with an error, and no longer counts a `HeadObject` that got no answer. `DirectoryObjectStore.get` takes the size of the file it opened, not of what the path names by then.
 - A `RunningTask` whose sync failed takes nothing more: `append`, `sync` and `discard_opening` raise `StoredTaskError` until the task is closed and opened again. Its open log could have become a segment by then, and an entry added to it went into a segment that a generation names, or was lost when the task was opened again.
 
 ## 0.3.0 (2026-12-06)

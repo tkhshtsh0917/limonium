@@ -7,6 +7,7 @@ the name exists: of writers that try the same key at once, exactly one succeeds.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from ..ports import ObjectNotFound, object_key, object_range
@@ -43,7 +44,8 @@ class DirectoryObjectStore:
 
         try:
             with path.open("rb") as file:
-                first, last = object_range(path.stat().st_size, start, end)
+                # The size of the file that was opened, even if the key is written again meanwhile.
+                first, last = object_range(os.fstat(file.fileno()).st_size, start, end)
                 file.seek(first)
                 return file.read(last - first)
         except (FileNotFoundError, IsADirectoryError, NotADirectoryError):

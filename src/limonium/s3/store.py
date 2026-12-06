@@ -8,16 +8,8 @@ from botocore.exceptions import ClientError
 
 from ..accounting.storage import StoreCounts
 from ..ports import ObjectNotFound, object_key
-from .dialects import (
-    CONFLICT,
-    NOT_FOUND,
-    PRECONDITION_FAILED,
-    Dialect,
-    UnsupportedStore,
-    code_of,
-    prepare_client,
-    put_if_new,
-)
+from .dialects import CONFLICT, PRECONDITION_FAILED, Dialect, UnsupportedStore, code_of, prepare_client, put_if_new
+from .reading import listed, read_range
 
 # The key written when a store is opened, to see that it keeps the condition of a new key.
 PROBE = "limonium/probe"
@@ -34,8 +26,8 @@ class S3ObjectStore:
     client's events, to the conditional writes alone, so other stores and code may share the client.
     The requests the store sends are counted in ``counts`` under the names of their S3 operations:
     every write, answered or not, a write sent again after a conflict included, and every read and
-    page of a listing that was answered. The retries of botocore itself are not seen, and are not
-    counted.
+    page of a listing that was answered, with what it answered or with an error. The retries of
+    botocore itself are not seen, and are not counted.
 
     A conditional write whose answer was lost may be sent again by botocore and refused, as the key
     is there: the write it made itself. `put_new` then says that it was not written. Saving again
@@ -120,51 +112,16 @@ class S3ObjectStore:
         if start < 0 or (end is not None and end < start):
             raise ValueError(f"bytes {start} to {end} are not a range")
 
-        if end == start:
-            self._head(key, full)
-            return b""
-
-        ranged = {} if start == 0 and end is None else {"Range": f"bytes={start}-{'' if end is None else end - 1}"}
-
         try:
-            data = bytes(self._client.get_object(Bucket=self._bucket, Key=full, **ranged)["Body"].read())
-            self.counts.add("GetObject", received=len(data))
-            return data
-        except ClientError as error:
-            self.counts.add("GetObject")
-
-            if code_of(error) in NOT_FOUND:
-                raise ObjectNotFound(key) from None
-
-            if code_of(error) != "InvalidRange":
-                raise
-
-        self._head(key, full)  # The range starts past the end of an object that is there.
-        return b""
+            return read_range(self._client, self._bucket, full, start, end, self.counts)
+        except ObjectNotFound:
+            raise ObjectNotFound(key) from None
 
     def keys(self, prefix: str = "") -> list[str]:
         """Return, in increasing order, every key below the store's prefix that begins with ``prefix``."""
-        pages = self._client.get_paginator("list_objects_v2").paginate(
-            Bucket=self._bucket, Prefix=self._prefix + prefix
-        )
+        found = listed(self._client, self._bucket, self._prefix + prefix, self.counts)
 
-        found: list[str] = []
-
-        for page in pages:
-            self.counts.add("ListObjectsV2")
-            found.extend(item["Key"][len(self._prefix) :] for item in page.get("Contents", []))
-
-        return sorted(found)
-
-    def _head(self, key: str, full: str) -> None:
-        self.counts.add("HeadObject")
-
-        try:
-            self._client.head_object(Bucket=self._bucket, Key=full)
-        except ClientError as error:
-            if code_of(error) in NOT_FOUND:
-                raise ObjectNotFound(key) from None
-            raise
+        return [full[len(self._prefix) :] for full in found]
 
     def _key(self, key: str) -> str:
         return self._prefix + object_key(key)
