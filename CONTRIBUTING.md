@@ -4,14 +4,14 @@
 
 | Setting | Source of truth |
 | --- | --- |
-| Purpose and deliverable | A Python library: a deterministic memory harness for information-seeking agents. See [README](README.md) |
-| Target environments | One process. Developed on macOS (arm64); CI runs on Linux |
+| Purpose and deliverable | A Python library: a deterministic memory harness for information-seeking agents. See the [documentation](https://tkhshtsh0917.github.io/limonium/) |
+| Target environments | One writer of a task at a time, in one process; tasks move between machines through a store of objects. Developed on macOS (arm64); CI runs on Linux and macOS |
 | Python | Development version in `.python-version`; supported minimum in `pyproject.toml` |
 | Tools | mise pins uv and Betterleaks in `mise.toml` |
-| Dependencies | The kernel uses the standard library only. Counting tokens with a model's own tokenizer needs the optional extra `tokenizers`. Developer tools use the `dev` group in `pyproject.toml` |
+| Dependencies | The kernel uses the standard library only. Counting tokens with a model's own tokenizer needs the optional extra `tokenizers`, and keeping tasks in an S3-compatible bucket the extra `s3`. Developer tools use the `dev` group and the documentation tools the `docs` group in `pyproject.toml` |
 | Reproducibility | `uv.lock` pins the development and CI environment |
-| Quality | Ruff formatting and lint, mypy, pytest, package build, Betterleaks; the Git hooks run the same tools on each commit |
-| Documentation | README and this file, in English |
+| Quality | Ruff formatting and lint, mypy, pytest, package build, a strict build of the documentation site, Betterleaks; the Git hooks run the same tools on each commit |
+| Documentation | A short README for users; concepts, guides, reference and design notes in `docs/`, built with Zensical and published on GitHub Pages; the API reference comes from the docstrings. In English |
 | Distribution | Source repository only. No package publishing job is configured |
 | License | Apache-2.0; LICENSE and NOTICE are included in the wheel and the sdist |
 
@@ -28,15 +28,15 @@ mise run setup
 mise run check
 ```
 
-`setup` installs the locked dependencies and the Git hooks. `check` runs formatting, lint, mypy, the tests, the package build with a check that the sdist holds every test and the conformance data, and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting.
+`setup` installs the locked dependencies, the documentation tools and the Git hooks. `check` runs formatting, lint, mypy, the tests, the package build with a check that the sdist holds every test, the conformance data and the documentation whose examples the tests run, a strict build of the documentation site, and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting, and `mise run docs-serve` previews the documentation.
 
-The main CI job runs the same setup and check tasks. A compatibility job runs the tests on the oldest supported Python and on a newer one. Actions are pinned to commit SHAs; update the SHA and the version comment together. Changes that touch only Markdown files do not start CI, and a newer push to the same ref cancels the run in progress.
+The main CI job runs the same setup and check tasks. The documentation is built again and published from main by a workflow of its own. A compatibility job runs the tests on the oldest supported Python and on a newer one. Actions are pinned to commit SHAs; update the SHA and the version comment together. Changes that touch only Markdown files do not start CI, and a newer push to the same ref cancels the run in progress.
 
 ## The contract
 
 The encoding of ops, the identifiers and the rules that derive state form a contract that does not depend on the implementation language. A change to it needs a decision about the contract version, matching documentation and updated conformance tests.
 
-The [conformance data](conformance/v0/README.md) pins the contract down for implementations in any language. The tests compare with it and never write it. After a deliberate change of the contract, run `mise run update-conformance` and review the difference; `anchoring.json` is written by hand.
+The [conformance data](https://github.com/tkhshtsh0917/limonium/tree/main/conformance/v0) pins the contract down for implementations in any language. The tests compare with it and never write it. After a deliberate change of the contract, run `mise run update-conformance` and review the difference; `anchoring.json` is written by hand.
 
 The kernel is written as pure functions over plain data. Input and output, the clock and randomness are passed in through ports. Values that cross the boundary of the kernel must be expressible as canonical JSON.
 

@@ -1,0 +1,39 @@
+/* The colours of sea lavender: small lavender flowers with white hearts on grey-green stems. */
+:root {
+  --limonium-deep: #4b3780;
+  --limonium: #7357b8;
+  --limonium-light: #b9a5ec;
+  --limonium-stem: #7f9a78;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--limonium);
+  --md-primary-fg-color--light: var(--limonium-light);
+  --md-primary-fg-color--dark: var(--limonium-deep);
+  --md-accent-fg-color: #5d7c56;
+  --md-typeset-a-color: var(--limonium);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 260;
+  --md-primary-fg-color: var(--limonium-deep);
+  --md-primary-fg-color--light: var(--limonium);
+  --md-primary-fg-color--dark: #33255c;
+  --md-accent-fg-color: #a9c79f;
+  --md-typeset-a-color: #c4b3f5;
+}
+
+/* The header keeps the lavender gradient in both schemes, so its text is always light. */
+.md-header {
+  --md-default-fg-color: #ffffff;
+  --md-default-fg-color--light: rgba(255, 255, 255, 0.72);
+  --md-default-fg-color--lighter: rgba(255, 255, 255, 0.32);
+  --md-default-fg-color--lightest: rgba(255, 255, 255, 0.14);
+  --md-default-bg-color--light: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(90deg, var(--limonium-deep) 0%, var(--limonium) 65%, #8e74c9 100%);
+}
+
+.md-typeset h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}

@@ -1,8 +1,8 @@
 """Check that the source distribution holds what is needed to run the tests from it.
 
-Every file under `src`, `tests` and `conformance` that Git tracks or would add must be in the sdist
-that the build has just written. A test that ships without the modules or the data it reads cannot
-be run by whoever unpacks the archive.
+Every file under `src`, `tests`, `conformance` and `docs` (whose examples the tests run) that Git
+tracks or would add must be in the sdist that the build has just written. A test that ships without
+the modules or the data it reads cannot be run by whoever unpacks the archive.
 
     mise run build
 """
@@ -15,7 +15,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHIPPED = ["src", "tests", "conformance"]
+SHIPPED = ["src", "tests", "conformance", "docs"]
 
 
 def tracked_files() -> set[str]:

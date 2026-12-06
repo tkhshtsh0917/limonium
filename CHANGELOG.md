@@ -12,6 +12,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 - Tags: `limonium.local.tag_task` names one generation of a task in a store (`tags/{tag}.json`, written once, so the same name always names the same point), and `load_tagged` reads that generation back, refusing it if its manifest is no longer the one that was tagged. `tagged` and `tag_names` read tags.
 - `limonium.s3.S3ObjectStore` keeps tasks in a bucket of an S3-compatible storage, below a prefix, through a boto3 client: the optional extra `limonium[s3]`. A key is written only if it is new with `If-None-Match: *`, or with `x-goog-if-generation-match: 0` for Google Cloud Storage (`Dialect.GCS`); a write that meets another under way (HTTP 409) is sent again. Opening the store checks that it keeps that condition, and refuses one that does not (`UnsupportedStore`). The tests run against moto; that racing writes of one new key leave exactly one winner is for a real store to show.
 - `limonium.accounting.StoreCounts` counts what keeping tasks cost in a store of objects: requests by kind, and the bytes sent and received. `CountedObjectStore` counts the calls to any store; `S3ObjectStore(counts=...)` counts every request it sends by the name of its S3 operation, each page of a listing and each write sent again included.
+- A documentation site, built with Zensical from `docs/` and the docstrings, and published on GitHub Pages: concepts, guides, the files a task is kept in, the Python API, and what is verified. The examples that show their output are run by the tests. The README is shorter, and points to it.
 
 ### Changed
 
@@ -104,13 +105,13 @@ The first version: a harness for reinforcement-learning experiments. A task runs
 
 ### What it holds
 
-- The contract, version 0: the encoding of ops, the identifiers, the invariants of a log, the rules that derive the standing of claims and questions, and the anchoring of quotes, with [conformance data](conformance/v0/README.md) for implementations in other languages.
+- The contract, version 0: the encoding of ops, the identifiers, the invariants of a log, the rules that derive the standing of claims and questions, and the anchoring of quotes, with [conformance data](https://github.com/tkhshtsh0917/limonium/tree/v0.1.0/conformance/v0) for implementations in other languages.
 - The kernel, the single writer of a task's log, with in-memory stores and forks.
 - Episodes, which carry a task forward step by step without calling a model themselves, and the rules for when an answer ends a task.
 - Two renderers: a plain baseline, and a ledger whose choices can each be switched for a plain alternative.
 - Accounting, rewards, trajectories and replay, all computed from the log.
 
-The [README](README.md#what-is-implemented) describes each of these.
+The [README of 0.1.0](https://github.com/tkhshtsh0917/limonium/blob/v0.1.0/README.md#what-is-implemented) describes each of these.
 
 ### Names a log records
 

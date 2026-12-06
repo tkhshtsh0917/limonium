@@ -1,0 +1,143 @@
+# The documentation site, built by Zensical: `mise run docs`, or `mise run docs-serve` to preview.
+
+[project]
+site_name = "limonium"
+site_description = "Deterministic memory harness for information-seeking agents"
+site_url = "https://tkhshtsh0917.github.io/limonium/"
+repo_url = "https://github.com/tkhshtsh0917/limonium"
+repo_name = "tkhshtsh0917/limonium"
+edit_uri = "edit/main/docs/"
+copyright = "Apache-2.0"
+extra_css = ["stylesheets/limonium.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Concepts" = [
+    { "How limonium keeps a task" = "concepts/how-it-works.md" },
+    { "The log and the contract" = "concepts/contract.md" },
+    { "Glossary" = "concepts/glossary.md" },
+  ] },
+  { "Getting started" = [
+    { "Install" = "getting-started/install.md" },
+    { "Quickstart" = "getting-started/quickstart.md" },
+  ] },
+  { "Guides" = [
+    { "Carry a task out" = "guides/episodes.md" },
+    { "Rewards and costs" = "guides/rewards.md" },
+    { "Replay and trajectories" = "guides/replay.md" },
+    { "Search a fixed corpus" = "guides/corpus.md" },
+    { "Drive a model behind llama-server" = "guides/llama.md" },
+    { "Keep a task on disk" = "guides/on-disk.md" },
+    { "Keep tasks in object storage" = "guides/object-storage.md" },
+  ] },
+  { "Reference" = [
+    { "Files a task is kept in" = "reference/files.md" },
+    { "Python API" = [
+      "reference/api/index.md",
+      { "limonium" = "reference/api/limonium.md" },
+      { "limonium.contract" = "reference/api/contract.md" },
+      { "limonium.kernel" = "reference/api/kernel.md" },
+      { "limonium.episode" = "reference/api/episode.md" },
+      { "limonium.render" = "reference/api/render.md" },
+      { "limonium.parse" = "reference/api/parse.md" },
+      { "limonium.gates" = "reference/api/gates.md" },
+      { "limonium.rewards" = "reference/api/rewards.md" },
+      { "limonium.accounting" = "reference/api/accounting.md" },
+      { "limonium.calls" = "reference/api/calls.md" },
+      { "limonium.trajectory" = "reference/api/trajectory.md" },
+      { "limonium.replay" = "reference/api/replay.md" },
+      { "limonium.corpus" = "reference/api/corpus.md" },
+      { "limonium.llama" = "reference/api/llama.md" },
+      { "limonium.local" = "reference/api/local.md" },
+      { "limonium.s3" = "reference/api/s3.md" },
+      { "limonium.ports" = "reference/api/ports.md" },
+    ] },
+  ] },
+  { "Design" = [
+    { "What is verified" = "design/verification.md" },
+  ] },
+  { "About" = [
+    { "Changelog" = "about/changelog.md" },
+    { "Contributing" = "about/contributing.md" },
+    { "Acknowledgements" = "about/acknowledgements.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
+features = [
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.sections",
+  "navigation.indexes",
+  "navigation.top",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.tracking",
+  "toc.follow",
+  "search.highlight",
+  "content.code.copy",
+  "content.code.annotate",
+  "content.tabs.link",
+  "content.action.edit",
+]
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+# The API reference is rendered from the docstrings under src/.
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+docstring_section_style = "list"
+show_root_heading = true
+show_root_full_path = true
+show_source = true
+show_signature_annotations = true
+separate_signature = true
+signature_crossrefs = true
+merge_init_into_class = true
+members_order = "source"
+heading_level = 2
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+show_submodules = false
+filters = ["!^_"]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.superfences = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.tabbed.alternate_style = true

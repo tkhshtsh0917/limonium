@@ -1,4 +1,6 @@
 include CHANGELOG.md
 graft tests
 graft conformance
+graft docs
+include zensical.toml
 global-exclude *.py[cod]

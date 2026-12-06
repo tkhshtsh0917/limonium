@@ -4,9 +4,9 @@ uv = "0.13.6"
 betterleaks = "1.10.1"
 
 [tasks.setup]
-description = "Install the locked development environment and the Git hooks"
+description = "Install the locked development environment, the documentation tools and the Git hooks"
 run = [
-  "uv sync --locked --group dev",
+  "uv sync --locked --group dev --group docs",
   "uv run --frozen --no-sync pre-commit install",
 ]
 
@@ -26,11 +26,20 @@ run = "uv run --frozen --no-sync mypy"
 run = "uv run --frozen --no-sync pytest -q"
 
 [tasks.build]
-description = "Build the sdist and the wheel, and check that the sdist holds the tests and what they read"
+description = "Build one sdist and one wheel into an emptied dist, and check that the sdist holds the tests and what they read"
 run = [
+  "uv run --frozen --no-sync python -c \"import shutil; shutil.rmtree('dist', ignore_errors=True)\"",
   "uv run --frozen --no-sync python -m build --no-isolation",
   "uv run --frozen --no-sync python scripts/check_sdist.py",
 ]
+
+[tasks.docs]
+description = "Build the documentation site into site/, failing on any warning"
+run = "uv run --frozen --no-sync python scripts/build_docs.py"
+
+[tasks.docs-serve]
+description = "Serve the documentation locally with live reload"
+run = "uv run --frozen --no-sync zensical serve"
 
 [tasks.update-conformance]
 description = "Rewrite the generated conformance data after a deliberate change of the contract"
@@ -48,5 +57,6 @@ run = [
   "mise run typecheck",
   "mise run test",
   "mise run build",
+  "mise run docs",
   "mise run secrets",
 ]
