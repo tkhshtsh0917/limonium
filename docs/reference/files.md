@@ -9,11 +9,13 @@ A store of objects — a local root, a bucket below a prefix, or memory — keep
 | `tasks/{name}/manifest/{generation:020}.json` | a generation of the task |
 | `tags/{tag}.json` | a tag |
 
-`{aa}` and `{bb}` are the first two pairs of characters of the digest. A name of a task or a tag is 1 to 200 letters, digits, dots, underscores or hyphens, not starting with a dot. A key is one or more such parts joined by `/`, at most 1,024 characters (`object_key`).
+`{aa}` and `{bb}` are the first two pairs of characters of the digest. A name of a task or a tag is 1 to 200 letters, digits, dots, underscores or hyphens, not starting with a dot. A key is one or more parts of those characters, none starting with a dot, joined by `/`: at most 1,024 characters in all, with no limit on a part (`object_key`).
 
 Blobs and segments are written with `put` under keys that name their content, so writing one again writes the same bytes. A manifest and a tag are written with `put_new`, only if the key is new: of writers that race for one, exactly one succeeds, and what it wrote stays.
 
-On a local root, a task also holds `writer.lock`, which keeps a second local writer out, and, while it runs, `open.jsonl`, the entries since its last segment. Neither belongs to the task: copying a task to a bucket leaves them out. A bucket opened with the check holds `limonium/probe`, an empty object below the store's prefix.
+On a local root, a running task also keeps three files beside its task: `writer.lock`, which keeps a second local writer out; `open.jsonl`, the entries since its last segment; and, while it syncs, `sync.json`, which names the segment its open log becomes. None of them belongs to the task, but a `DirectoryObjectStore` of the root lists them with the rest: leave them out when copying a root to a bucket. A bucket opened with the check holds `limonium/probe`, an empty object below the store's prefix.
+
+A segment that no manifest names is left where it is, unread: a writer that stopped, or was stopped, before its manifest leaves one. Opening a running task finishes only the sync that `sync.json` names, and only if no generation was written since. A task last written in `limonium-task@2` or before was synced without that file; there, the one segment no manifest names is taken as the open log of a sync that stopped, as 0.2.x did.
 
 ## Segments
 

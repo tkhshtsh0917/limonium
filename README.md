@@ -160,7 +160,7 @@ Going on records `RUN_RESUMED`, and a replay of the task stops and goes on the s
 
 ### Keep it in object storage
 
-On the main branch, a task can be kept in any store of objects — a local directory, memory, or an S3-compatible bucket through boto3 — under the same keys. A writer that takes a task over from another machine moves it to the next epoch, and the earlier writer is stopped; a tag names one generation for good. See [Keep tasks in object storage](https://tkhshtsh0917.github.io/limonium/guides/object-storage/).
+On the main branch, a task can be kept in any store of objects — a local directory, memory, or an S3-compatible bucket through boto3 — under the same keys. A writer that takes a task over from another machine moves it to the next epoch, and an earlier writer that gave its epoch is stopped; a tag names one generation for good. See [Keep tasks in object storage](https://tkhshtsh0917.github.io/limonium/guides/object-storage/).
 
 ## What is in it
 

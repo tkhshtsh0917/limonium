@@ -51,7 +51,7 @@ print(sorted({key.split("/")[0] for key in bucket.keys()}))
 
 - `save_task_to(store, name, entries, blobs)` writes the blobs the entries need, a segment with the entries that are new, and last a manifest of the next generation, written only if no other writer wrote that generation. Nothing that was written is changed.
 - `load_task_from(store, name, generation=None)` reads a task back and checks every part of it, as `load_task` does on disk. `task_names_in(store)` lists the tasks a store keeps.
-- `take_over(store, name)` reads the task back, checks it, and writes its next generation with the same log at the next epoch. A writer that gives its `epoch` to `save_task_to` is stopped with `TaskTakenOver` once a writer of a later epoch holds the task: before it writes anything, or at its commit when the task was taken over while it wrote.
+- `take_over(store, name)` reads the task back, checks it, and writes its next generation with the same log at the next epoch. A writer that gives its `epoch` to `save_task_to` is stopped with `TaskTakenOver` once a writer of a later epoch holds the task: before it writes anything, or at its commit when the task was taken over while it wrote. Only such a writer is stopped: `save_task_to` without an `epoch`, `save_task` and a `RunningTask` write at the epoch the task is held at, and `take_over` does not wait for the lock of a running task. Take a task over when the writer it is taken from is gone, and give every writer that may be taken over its epoch.
 - `tag_task(store, tag, name, generation=None)` names one generation of a task. A tag is written once: the same name always names the same point, and another point needs another name. `load_tagged(store, tag)` reads that generation back, and refuses it if its manifest is no longer the one that was tagged.
 
 ## An S3-compatible bucket
@@ -76,13 +76,17 @@ store = S3ObjectStore(client, "my-bucket", prefix="runs/")
 save_task_to(store, "velmora", entries, ports.blobs, epoch=0)
 ```
 
-Writing a key only if it is new is the one step the storage must make atomic, and it is what keeps two writers from both committing the same generation. Amazon S3 and the stores that follow it take `If-None-Match: *`; Google Cloud Storage takes `x-goog-if-generation-match: 0` instead (`dialect=Dialect.GCS`, with a client of the store's own). Opening a store writes the key `limonium/probe` twice with that condition, and refuses a store that lets the second write through (`UnsupportedStore`). A reader without leave to write opens with `check=False`.
+Writing a key only if it is new is the one step the storage must make atomic, and it is what keeps two writers from both committing the same generation. Amazon S3 and the stores that follow it take `If-None-Match: *`; Google Cloud Storage takes `x-goog-if-generation-match: 0` instead (`dialect=Dialect.GCS`; the header goes on the store's conditional writes alone, so the client may be shared). Opening a store writes the key `limonium/probe` twice with that condition, and refuses a store that lets the second write through (`UnsupportedStore`). A reader without leave to write opens with `check=False`.
 
 boto3 from 1.36 sends checksums with every upload, which some S3-compatible stores refuse; the two settings in the `Config` above turn that off where the store needs it. A conditional write that meets another one under way (HTTP 409) is sent again, at most three times.
 
+If the answer to a conditional write is lost and botocore sends it again, the store refuses it, as the key is there: the write made it. `put_new` then says that it was not written. Saving again is safe, as it finds the generation that was written; `take_over` and `tag_task` may fail though they wrote, which reading the task or the tag shows.
+
+Listing costs requests as a store grows: saving lists the manifests of its task, and `task_names_in` lists every key below `tasks/`. On a local root, a file system that does not tell upper case from lower case (the default on macOS) keeps `Acme` and `acme` as one task, and `put_new` needs hard links, which some file systems (exFAT, some network mounts) do not offer.
+
 ## Counting requests and bytes
 
-An object storage charges by requests and by the bytes it sends out. `StoreCounts` in `limonium.accounting` counts them as they happen: `S3ObjectStore(..., counts=counts)` adds every request it sends by the name of its S3 operation, each page of a listing and each write sent again included, and `CountedObjectStore(store)` counts the calls to any store.
+An object storage charges by requests and by the bytes it sends out. `StoreCounts` in `limonium.accounting` counts them as they happen: `S3ObjectStore(..., counts=counts)` adds every request it sends by the name of its S3 operation, failed or not, each page of a listing and each write sent again after a conflict included (the retries of botocore itself are not seen), and `CountedObjectStore(store)` counts the calls to any store, failed or not. `counts.as_dict()` reads them as plain values.
 
 ```python
 from limonium.accounting import CountedObjectStore
