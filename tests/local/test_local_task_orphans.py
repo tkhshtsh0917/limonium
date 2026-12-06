@@ -87,7 +87,7 @@ def test_a_segment_left_by_a_save_that_stopped_does_not_stop_a_running_task(tmp_
     assert _opened(tmp_path) == (len(episode.kernel.entries()), 1, 0)
 
 
-def test_a_sync_after_which_the_task_was_taken_over_goes_on_after_the_new_generation(tmp_path: Path) -> None:
+def test_a_sync_after_which_the_task_was_taken_over_keeps_its_entries_in_the_open_log(tmp_path: Path) -> None:
     run(tmp_path, 1)
     directory = tmp_path / "tasks" / "acme"
 
@@ -102,15 +102,12 @@ def test_a_sync_after_which_the_task_was_taken_over_goes_on_after_the_new_genera
     os.replace(directory / "open.jsonl", directory / key)
     take_over(DirectoryObjectStore(tmp_path), "acme")
 
-    assert _opened(tmp_path) == (len(entries), 2, 1)
+    with pytest.raises(TaskTakenOver):
+        RunningTask(tmp_path, "acme")
+
     assert not (directory / "sync.json").exists()
-    assert (directory / key).exists()
+    assert (directory / "open.jsonl").read_bytes() == (directory / key).read_bytes()
     assert key not in {segment.key for segment in load_task(tmp_path, "acme").manifest.segments}
-
-    with RunningTask(tmp_path, "acme") as task:
-        assert task.sync() == 3
-
-    assert load_task(tmp_path, "acme").entries == tuple(entries)
 
 
 def test_a_mark_left_before_the_rename_is_removed_and_the_open_log_kept(tmp_path: Path) -> None:

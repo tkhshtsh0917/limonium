@@ -17,13 +17,6 @@ from .openlog import OPEN, copied_back, renamed_to_segment
 from .syncmark import remove_mark
 
 
-def generation_of(root: Path, name: str) -> int:
-    """Return the latest generation of the task kept under ``name`` below ``root``, or 0 if none was written."""
-    manifest = latest_manifest(DirectoryObjectStore(root), name)
-
-    return 0 if manifest is None else manifest.generation
-
-
 def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: int, blobs: BlobStore) -> int:
     """Rename the open log, which holds ``entries`` from entry ``first`` on, to the next segment, and commit it.
 

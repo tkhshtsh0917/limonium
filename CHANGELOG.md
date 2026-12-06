@@ -4,6 +4,10 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ## Unreleased
 
+### Changed
+
+- A running task that was taken over no longer goes on with its open log. It keeps the epoch it opened at in `writer.lock`, and opening it again stops with `TaskTakenOver` when the open log holds entries recorded at an earlier epoch than the latest generation; moving `open.jsonl` aside drops them. A `writer.lock` written by 0.3.0 or before holds no epoch, and is not checked.
+
 ### Fixed
 
 - A sync that lost to another writer, or stopped after its rename while another writer wrote a generation, copies its segment back to the open log instead of renaming it. A writer that came to name that segment in the meantime found it gone, and its generation could not be read. A sync that loses to a writer of the same segment leaves the entries to that writer's generation, which the notes of 0.3.0 left out when they said that the open log is kept.

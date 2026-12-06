@@ -15,6 +15,7 @@ from limonium.local import (
     Manifest,
     RunningTask,
     StoredTaskError,
+    TaskTakenOver,
     generations,
     load_task,
     save_task_to,
@@ -59,18 +60,23 @@ def _refused_after_the_loss(root: Path, task: RunningTask, recorded: list[Entry]
     assert list(task.entries()) == recorded
 
 
-def test_a_sync_that_loses_to_a_take_over_keeps_the_open_log(tmp_path: Path) -> None:
+def test_a_sync_that_loses_to_a_take_over_keeps_the_open_log_until_it_is_moved_aside(tmp_path: Path) -> None:
     run(tmp_path, 1)
-    kept = len(load_task(tmp_path, "acme").entries)
+    kept = load_task(tmp_path, "acme").entries
     recorded = _lost(tmp_path, lambda task: take_over(DirectoryObjectStore(tmp_path), "acme"))
     manifest = load_task(tmp_path, "acme").manifest
+    directory = tmp_path / "tasks" / "acme"
 
-    assert (manifest.entries, manifest.generation, manifest.epoch) == (kept, 2, 1)
-    assert (tmp_path / "tasks" / "acme" / "open.jsonl").exists()
+    assert (manifest.entries, manifest.generation, manifest.epoch) == (len(kept), 2, 1)
+
+    with pytest.raises(TaskTakenOver, match="recorded at epoch 0"):
+        RunningTask(tmp_path, "acme")
+
+    assert len((directory / "open.jsonl").read_bytes().splitlines()) == len(recorded) - len(kept)
+    (directory / "open.jsonl").rename(tmp_path / "dropped.jsonl")
 
     with RunningTask(tmp_path, "acme") as task:
-        assert list(task.entries()) == recorded
-        assert task.sync() == 3
+        assert task.entries() == kept
 
 
 def test_a_sync_that_loses_to_a_writer_of_the_same_segment_leaves_it_to_that_writer(tmp_path: Path) -> None:

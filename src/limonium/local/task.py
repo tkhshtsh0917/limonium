@@ -13,11 +13,13 @@ from ..memory import MemoryLog
 from ..ports import Clock
 from .blobs import DirectoryBlobStore
 from .errors import StoredTaskError
-from .layout import task_directory
+from .holding import held_epoch, hold_epoch, own_open_log
+from .layout import latest_manifest, task_directory
 from .loading import load_task
+from .objects import DirectoryObjectStore
 from .openlog import OPEN, adopt_segment
 from .running import FileLog
-from .steps import emptied, expect_discardable, generation_of, synced
+from .steps import emptied, expect_discardable, synced
 from .tail import held_by_one_writer
 
 
@@ -30,13 +32,15 @@ class RunningTask:
     unless another writer wrote a generation since. A task whose opening stopped before its first
     step is opened again after `discard_opening`.
 
-    The task holds off other running tasks, not writers through a store, and epochs do not stop it: a
-    writer that takes the task over (`take_over`) makes the next sync fail, but the open log is kept,
-    also when the sync had stopped after its rename, and opening the task again goes on with it after
-    the generation that writer wrote. Take a task over only when its running task is gone.
+    The task holds off other running tasks, not writers through a store. A writer that takes the task
+    over (`take_over`) makes its next sync fail. The open log is kept, also when the sync had stopped
+    after its rename, but its entries were recorded at an earlier epoch: opening the task again stops
+    with `TaskTakenOver` until the open log is moved aside. Take a task over only when its running
+    task is gone.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.
+        TaskTakenOver: if the open log holds entries recorded before the task was taken over.
     """
 
     def __init__(self, root: Path | str, name: str) -> None:
@@ -46,10 +50,14 @@ class RunningTask:
         self.blobs = DirectoryBlobStore(self._root)
 
         try:
+            before = held_epoch(self._lock)
             adopt_segment(self._root, name)
-            self._generation = generation_of(self._root, name)
+            manifest = latest_manifest(DirectoryObjectStore(self._root), name)
+            epoch = 0 if manifest is None or manifest.epoch is None else manifest.epoch
+            self._generation = 0 if manifest is None else manifest.generation
             self._synced = load_task(self._root, name).entries if self._generation else ()
-            self._open = FileLog(self._directory / OPEN, first=len(self._synced) + 1)
+            self._open = own_open_log(self._directory, len(self._synced) + 1, before, epoch, name)
+            hold_epoch(self._lock, epoch)
             self._failed = False
         except BaseException:
             self._lock.close()
