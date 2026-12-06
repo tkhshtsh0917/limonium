@@ -40,13 +40,12 @@ def hold_epoch(lock: BinaryIO, epoch: int) -> None:
     The lock only grows, a line for each epoch: a write cut off leaves the epoch before it readable,
     and the check stays as strict as it was.
     """
-    if held_epoch(lock) == epoch:
-        return
+    if held_epoch(lock) != epoch:
+        document: dict[str, CanonicalValue] = {"epoch": epoch}
+        lock.write(b"\n" + canonical_bytes(document) + b"\n")
+        lock.flush()
 
-    document: dict[str, CanonicalValue] = {"epoch": epoch}
-
-    lock.write(b"\n" + canonical_bytes(document) + b"\n")
-    lock.flush()
+    # Synced also when nothing was added: a writer that stopped before its sync may have left the line.
     sync_file(lock.fileno())
 
 

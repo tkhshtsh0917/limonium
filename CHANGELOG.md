@@ -6,7 +6,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ### Changed
 
-- A running task that was taken over no longer goes on with its open log. It adds each epoch it opens at to `writer.lock`, a line for each, and opening it again stops with `TaskTakenOver` when the open log holds entries recorded at an earlier epoch than the latest generation; moving `open.jsonl` aside drops them. If the writer that took the task over wrote more entries since, opening stops with `StoredTaskError` as in 0.3.0, and the segment of a sync that had stopped after its rename is left unread. A lock that holds no epoch it can read, as one written by 0.3.0 or a root copied without its lock, is not checked; a root opened by 0.3.1 should not be gone on with by 0.3.0, which leaves an older epoch in the lock.
+- A running task that was taken over no longer goes on with its open log. It adds each epoch it opens at to `writer.lock`, a line for each, and opening it again stops with `TaskTakenOver` when the open log holds entries recorded at an earlier epoch than the latest generation; moving `open.jsonl` aside drops them. If the writer that took the task over wrote more entries since, opening stops with `StoredTaskError` as in 0.3.0 when the open log holds entries; a sync that had stopped after its rename has no open log left, and the task opens after that writer's generation with the sync's segment left unread. A lock that holds no epoch it can read, as one written by 0.3.0 or a root copied without its lock, is not checked; a root opened by 0.3.1 should not be gone on with by 0.3.0, which leaves an older epoch in the lock.
 
 ### Fixed
 

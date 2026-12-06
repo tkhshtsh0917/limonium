@@ -36,9 +36,9 @@ class RunningTask:
     over (`take_over`) makes its next sync fail. The open log is kept, also when the sync had stopped
     after its rename, but its entries were recorded at an earlier epoch: opening the task again stops
     with `TaskTakenOver` until the open log is moved aside. If that writer wrote more entries since,
-    the open log does not follow its log, and opening stops with `StoredTaskError` instead; a segment
-    of a sync that had stopped after its rename is then left unread. Take a task over only when its
-    running task is gone.
+    an open log does not follow its log, and opening stops with `StoredTaskError` instead; a sync
+    that had stopped after its rename has no open log left, and its segment stays unread while the
+    task opens after that writer's generation. Take a task over only when its running task is gone.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.
@@ -130,8 +130,8 @@ class RunningTask:
     def _reopened(self, synced: Sequence[Entry]) -> None:
         """Open the open log again, after the entries ``synced`` that the segments hold."""
         self._open.close()
-        self._synced = tuple(synced)
-        self._open = FileLog(self._directory / OPEN, first=len(synced) + 1)
+        reopened = FileLog(self._directory / OPEN, first=len(synced) + 1)
+        self._synced, self._open = tuple(synced), reopened
 
     def close(self) -> None:
         """Let go of the open log and of the task, so that another writer may open it."""

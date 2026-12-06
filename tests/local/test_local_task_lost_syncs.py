@@ -119,3 +119,28 @@ def test_a_writer_that_names_the_segment_after_the_loss_finds_it(tmp_path: Path)
     # The paused writer commits a generation that names the segment the lost sync had written.
     assert DirectoryObjectStore(tmp_path).put_new(*held[0])
     assert list(load_task(tmp_path, "acme").entries) == recorded
+
+
+def test_a_task_whose_open_log_cannot_be_opened_again_after_a_sync_keeps_its_entries_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run(tmp_path, 1)
+
+    with RunningTask(tmp_path, "acme") as task:
+        carried(went_on(task), 1, steps=1)
+        recorded = list(task.entries())
+        monkeypatch.setattr("limonium.local.task.FileLog", _refused)
+
+        with pytest.raises(OSError, match="too many open files"):
+            task.sync()
+
+        assert list(task.entries()) == recorded
+
+        with pytest.raises(StoredTaskError, match="close the task and open it again"):
+            task.append(recorded[-1])
+
+    assert list(load_task(tmp_path, "acme").entries) == recorded
+
+
+def _refused(*args: object, **kwargs: object) -> RunningTask:
+    raise OSError("too many open files")
