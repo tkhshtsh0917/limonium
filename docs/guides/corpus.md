@@ -6,7 +6,11 @@
 from limonium.corpus import CorpusFetch, CorpusSearch, Document, Tokenizer
 
 documents = [
-    Document("https://example.org/bridge", "The Velmora bridge was opened in 1932.", title="Velmora bridge"),
+    Document(
+        "https://example.org/bridge",
+        "The Velmora bridge was opened in 1932.",
+        title="Velmora bridge",
+    ),
     Document("https://example.org/river", "The Velmora river floods in spring."),
 ]
 

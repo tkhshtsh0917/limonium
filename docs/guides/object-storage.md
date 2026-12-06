@@ -10,7 +10,14 @@ Continuing the [Quickstart](../getting-started/quickstart.md), with a store in m
 
 ```python
 from limonium import MemoryObjectStore
-from limonium.local import TaskTakenOver, load_tagged, load_task_from, save_task_to, tag_task, take_over
+from limonium.local import (
+    TaskTakenOver,
+    load_tagged,
+    load_task_from,
+    save_task_to,
+    tag_task,
+    take_over,
+)
 
 bucket = MemoryObjectStore()
 entries = episode.kernel.entries()
@@ -29,7 +36,10 @@ try:
 except TaskTakenOver as stopped:
     print(stopped)
 
-print(load_task_from(bucket, "velmora").manifest.generation, len(load_tagged(bucket, "halfway").entries))
+print(
+    load_task_from(bucket, "velmora").manifest.generation,
+    len(load_tagged(bucket, "halfway").entries),
+)
 print(sorted({key.split("/")[0] for key in bucket.keys()}))
 ```
 
@@ -57,7 +67,10 @@ from limonium.s3 import S3ObjectStore
 client = boto3.client(
     "s3",
     endpoint_url="https://storage.example.com",
-    config=Config(request_checksum_calculation="when_required", response_checksum_validation="when_required"),
+    config=Config(
+        request_checksum_calculation="when_required",
+        response_checksum_validation="when_required",
+    ),
 )
 store = S3ObjectStore(client, "my-bucket", prefix="runs/")
 save_task_to(store, "velmora", entries, ports.blobs, epoch=0)

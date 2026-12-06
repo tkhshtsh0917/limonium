@@ -2,12 +2,12 @@
 
 A store of objects — a local root, a bucket below a prefix, or memory — keeps tasks under these keys:
 
-```text
-blobs/{aa}/{bb}/{sha256}                                         a blob, named by the digest of its bytes
-tasks/{name}/log/{first:020}-{last:020}.{sha256[:16]}.jsonl      a segment: entries first to last
-tasks/{name}/manifest/{generation:020}.json                      a generation of the task
-tags/{tag}.json                                                  a tag
-```
+| Key | What it holds |
+| --- | --- |
+| `blobs/{aa}/{bb}/{sha256}` | a blob, named by the digest of its bytes |
+| `tasks/{name}/log/{first:020}-{last:020}.{sha256[:16]}.jsonl` | a segment: the entries `first` to `last` |
+| `tasks/{name}/manifest/{generation:020}.json` | a generation of the task |
+| `tags/{tag}.json` | a tag |
 
 `{aa}` and `{bb}` are the first two pairs of characters of the digest. A name of a task or a tag is 1 to 200 letters, digits, dots, underscores or hyphens, not starting with a dot. A key is one or more such parts joined by `/`, at most 1,024 characters (`object_key`).
 

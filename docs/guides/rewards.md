@@ -22,7 +22,12 @@ What a step earned depends on the log up to the end of that step only: the rewar
 
 ```python
 weights = Weights(outcome=10, searches=-1)
-earned = rewards(episode.kernel.entries(), ports.blobs, weights, Labels(grade=exact_match("1932")))
+earned = rewards(
+    episode.kernel.entries(),
+    ports.blobs,
+    weights,
+    Labels(grade=exact_match("1932")),
+)
 print([step.reward for step in earned])
 ```
 

@@ -3,7 +3,17 @@
 An episode carries one task forward step by step. It renders a context; you call your model with it and hand back what the model wrote. The episode never calls a model itself, so a training loop keeps control of generation. Below, a script stands in for the model, and a search tool that always finds the same document stands in for a search engine:
 
 ```python
-from limonium import Completion, Episode, Fetched, Harness, MemoryBlobStore, MemoryLog, Ports, SystemClock, TaskSpec
+from limonium import (
+    Completion,
+    Episode,
+    Fetched,
+    Harness,
+    MemoryBlobStore,
+    MemoryLog,
+    Ports,
+    SystemClock,
+    TaskSpec,
+)
 from limonium.contract import Criteria
 from limonium.render import Ledger
 from limonium.rewards import Labels, Weights, exact_match, rewards
@@ -17,10 +27,18 @@ class Archive:
     name = "archive@1"
 
     def search(self, query: str) -> list[Fetched]:
-        return [Fetched(self.name, "https://example.org/bridge", "example.org", DOCUMENT.encode())]
+        return [
+            Fetched(
+                self.name,
+                "https://example.org/bridge",
+                "example.org",
+                DOCUMENT.encode(),
+            )
+        ]
 
 
-# What a model writes, step by step. A training loop calls its model with the context instead.
+# What a model writes, step by step.
+# A training loop calls its model with the context instead.
 outputs = iter(
     [
         '<search question="q1">Velmora bridge opened</search>',
@@ -31,7 +49,11 @@ outputs = iter(
 )
 
 ports = Ports(log=MemoryLog(), blobs=MemoryBlobStore(), clock=SystemClock())
-task = TaskSpec("task-1", "When was the Velmora bridge opened?", Criteria(required_tier=0, min_sources=1))
+task = TaskSpec(
+    "task-1",
+    "When was the Velmora bridge opened?",
+    Criteria(required_tier=0, min_sources=1),
+)
 episode = Episode.open(task, ports, Harness(search=Archive(), renderer=Ledger()))
 
 while not episode.done:
@@ -42,7 +64,12 @@ answer = episode.kernel.state.answer
 assert answer is not None
 
 weights = Weights(outcome=10, searches=-1)
-earned = rewards(episode.kernel.entries(), ports.blobs, weights, Labels(grade=exact_match("1932")))
+earned = rewards(
+    episode.kernel.entries(),
+    ports.blobs,
+    weights,
+    Labels(grade=exact_match("1932")),
+)
 
 print(ports.blobs.get(answer.answer_blob).decode())
 print([step.reward for step in earned])

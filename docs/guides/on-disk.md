@@ -23,14 +23,18 @@ outputs = iter(
 )
 
 with RunningTask(root, "velmora") as running:
-    episode = Episode.open(task, running.ports(), Harness(search=Archive(), renderer=Ledger()))
+    episode = Episode.open(
+        task, running.ports(), Harness(search=Archive(), renderer=Ledger())
+    )
     context = episode.context()
     episode.step(Completion(text=next(outputs), model="script@1"))
     running.sync()
 
 # The process stops here. Another one opens the task and goes on where it stood.
 with RunningTask(root, "velmora") as running:
-    episode = Episode.resume(running.ports(), Harness(search=Archive(), renderer=Ledger()))
+    episode = Episode.resume(
+        running.ports(), Harness(search=Archive(), renderer=Ledger())
+    )
 
     while not episode.done:
         context = episode.context()
