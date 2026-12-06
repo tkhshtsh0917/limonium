@@ -27,6 +27,11 @@ class S3ObjectStore:
     header is added through the client's events. Every request sent, a page of a listing or a
     write sent again included, is counted in ``counts`` under the name of its S3 operation.
 
+    Opening with ``check`` writes, so it needs leave to write; a reader with no such leave opens with
+    ``check=False``. boto3 from 1.36 sends checksums with every upload, which some S3-compatible
+    stores refuse: give their clients ``request_checksum_calculation="when_required"`` and
+    ``response_checksum_validation="when_required"`` in their ``botocore.config.Config``.
+
     Raises:
         UnsupportedStore: if the store does not keep the condition of a new key.
         ValueError: if ``prefix`` is neither empty nor a key followed by ``/``.

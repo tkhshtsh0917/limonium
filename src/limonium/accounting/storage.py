@@ -37,8 +37,9 @@ class StoreCounts:
 class CountedObjectStore:
     """``store``, with every call to it counted in ``counts`` under the name of the call.
 
-    It counts what was asked of the store, whatever the store does to answer: a store in a bucket
-    may send more than one request for one call (`limonium.s3.S3ObjectStore` counts those itself).
+    It counts what was asked of the store, whatever the store does to answer, and counts a call that
+    failed (a key that is not there is asked for whenever a blob is written). A store in a bucket may
+    send more than one request for one call (`limonium.s3.S3ObjectStore` counts those itself).
     """
 
     def __init__(self, store: ObjectStore, counts: StoreCounts | None = None) -> None:
@@ -47,26 +48,31 @@ class CountedObjectStore:
 
     def put(self, key: str, data: bytes) -> None:
         """Write ``data`` under ``key`` in the store, in place of what is there."""
-        self._store.put(key, data)
-        self.counts.add("put", sent=len(data))
+        try:
+            self._store.put(key, data)
+        finally:
+            self.counts.add("put", sent=len(data))
 
     def put_new(self, key: str, data: bytes) -> bool:
         """Write ``data`` under ``key`` in the store if nothing is there, and say whether it was written."""
-        written = self._store.put_new(key, data)
-        self.counts.add("put_new", sent=len(data))
-
-        return written
+        try:
+            return self._store.put_new(key, data)
+        finally:
+            self.counts.add("put_new", sent=len(data))
 
     def get(self, key: str, start: int = 0, end: int | None = None) -> bytes:
-        """Return the bytes ``start`` to ``end`` of ``key`` from the store."""
-        data = self._store.get(key, start, end)
-        self.counts.add("get", received=len(data))
+        """Return the bytes ``start`` to ``end`` of ``key`` from the store. A call that fails is counted too."""
+        data = b""
 
-        return data
+        try:
+            data = self._store.get(key, start, end)
+            return data
+        finally:
+            self.counts.add("get", received=len(data))
 
     def keys(self, prefix: str = "") -> list[str]:
         """Return, in increasing order, every key of the store that begins with ``prefix``."""
-        found = self._store.keys(prefix)
-        self.counts.add("keys")
-
-        return found
+        try:
+            return self._store.keys(prefix)
+        finally:
+            self.counts.add("keys")

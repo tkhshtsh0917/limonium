@@ -15,7 +15,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ### Changed
 
-- Tasks on disk are written in the format `limonium-task@3`: a manifest names the `epoch` of the writer that wrote it, which counts the writers that have held the task. Every writer is at epoch 0 for now. Tasks written as `limonium-task@2` (`FORMAT_WITHOUT_EPOCH`) or `limonium-task@1` are still read, with no epoch (None); continuing one writes the next generation in the new format, at epoch 0.
+- Tasks on disk are written in the format `limonium-task@3`: a manifest names the `epoch` of the writer that wrote it, which counts the writers that have held the task: a new task starts at epoch 0, and `take_over` moves it to the next. Tasks written as `limonium-task@2` (`FORMAT_WITHOUT_EPOCH`) or `limonium-task@1` are still read, with no epoch (None); continuing one writes the next generation in the new format, at epoch 0.
 - `DirectoryBlobStore` is an `ObjectBlobStore` over a `DirectoryObjectStore`, and `SavedTask.blobs` is an `ObjectBlobStore`. A manifest that names a segment by something that is not a key, such as a path that leaves the task, is refused instead of followed.
 - The key of a segment names the start of the digest of its bytes (`log/{first}-{last}.{sha256[:16]}.jsonl`), so that two writers who write the same entries differently never write under one key. Tasks whose segments are named as before are still read and continued.
 

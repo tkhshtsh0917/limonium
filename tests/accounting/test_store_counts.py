@@ -24,6 +24,9 @@ def test_every_call_to_a_store_is_counted_with_its_bytes() -> None:
     assert counted.counts.sent == sum(len(data) for data in kept.values())
     assert counted.counts.received == 0
 
+    # Each blob is first looked for, and was not there.
+    assert counted.counts.requests["get"] == blobs
+
     load_task_from(counted, "acme")
 
     assert counted.counts.received >= sum(len(data) for data in kept.values())
