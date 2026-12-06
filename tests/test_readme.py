@@ -1,4 +1,4 @@
-"""The README: the example it shows runs, and what it names is there."""
+"""The README: the examples it shows run and print what it shows, and what it names is there."""
 
 from __future__ import annotations
 
@@ -9,13 +9,21 @@ from pathlib import Path
 import pytest
 
 README = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
-USAGE = README.split("\n## Usage\n")[1].split("\n## ")[0]
-ON_DISK = README.split("\n## Keeping a task on disk\n")[1].split("\n## ")[0]
 
 
-def block(language: str, section: str = USAGE) -> str:
-    """The one block of ``language`` that ``section`` shows."""
-    (shown,) = re.findall(rf"```{language}\n(.*?)```", section, re.DOTALL)
+def section(heading: str) -> str:
+    """The text under ``heading``, up to the next heading of the second or third level."""
+    return re.split(r"\n#{2,3} ", README.split(f"\n{heading}\n")[1])[0]
+
+
+USAGE = section("### Carry a task out")
+ON_DISK = section("### Keep it on disk, and go on after a stop")
+PARTS = section("## What is in it")
+
+
+def block(language: str, text: str = USAGE) -> str:
+    """The one block of ``language`` that ``text`` shows."""
+    (shown,) = re.findall(rf"```{language}\n(.*?)```", text, re.DOTALL)
 
     return str(shown)
 
@@ -37,18 +45,8 @@ def test_the_example_on_disk_goes_on_from_the_first_and_prints_what_the_readme_s
     assert capsys.readouterr().out == block("text", ON_DISK)
 
 
-def test_every_module_the_usage_names_can_be_imported() -> None:
-    named = set(re.findall(r"`(limonium\.[a-z_.]+)`", USAGE))
+def test_every_package_the_readme_names_can_be_imported() -> None:
+    modules = set(re.findall(r"`(limonium\.[a-z0-9_.]+)`", PARTS))
 
-    assert named == {
-        "limonium.accounting",
-        "limonium.corpus",
-        "limonium.episode",
-        "limonium.llama",
-        "limonium.local",
-        "limonium.render",
-        "limonium.replay",
-        "limonium.rewards",
-        "limonium.trajectory",
-    }
-    assert all(importlib.import_module(name) for name in named)
+    assert {"limonium.contract", "limonium.episode", "limonium.local", "limonium.s3"} <= modules
+    assert all(importlib.import_module(name) for name in modules)
