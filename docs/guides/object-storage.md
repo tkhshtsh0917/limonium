@@ -2,7 +2,7 @@
 
 A task can be kept in any store of objects: byte strings under keys (`ObjectStore`). A local directory is one (`DirectoryObjectStore`), memory is another (`MemoryObjectStore`), and an S3-compatible bucket is a third (`S3ObjectStore`). All of them keep a task under the same keys and in the same bytes, so a task written to one can be copied to another as it is and read there.
 
-This is on the main branch, for 0.3.0; 0.2.2 does not have it.
+This came with 0.3.0.
 
 ## Write, read, hand over, tag
 

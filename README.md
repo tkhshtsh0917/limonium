@@ -15,10 +15,10 @@ New to the idea? [How limonium keeps a task](https://tkhshtsh0917.github.io/limo
 ## Install
 
 ```bash
-pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.2.2"
+pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.3.0"
 ```
 
-Python 3.11 or later, and nothing else: the core uses the standard library only. `[tokenizers]` adds counting tokens with a model's own tokenizer, and `[s3]` (main branch) keeping tasks in an S3-compatible bucket. limonium is not on PyPI. Without `@v0.2.2` you get the main branch, which can hold more than the latest version: the [changelog](CHANGELOG.md) says what came with which.
+Python 3.11 or later, and nothing else: the core uses the standard library only. `[tokenizers]` adds counting tokens with a model's own tokenizer, and `[s3]` keeping tasks in an S3-compatible bucket. limonium is not on PyPI. Without `@v0.3.0` you get the main branch, which can hold more than the latest version: the [changelog](CHANGELOG.md) says what came with which.
 
 ## Usage
 
@@ -160,7 +160,7 @@ Going on records `RUN_RESUMED`, and a replay of the task stops and goes on the s
 
 ### Keep it in object storage
 
-On the main branch, a task can be kept in any store of objects — a local directory, memory, or an S3-compatible bucket through boto3 — under the same keys. A writer that takes a task over from another machine moves it to the next epoch, and an earlier writer that gave its epoch is stopped; a tag names one generation for good. See [Keep tasks in object storage](https://tkhshtsh0917.github.io/limonium/guides/object-storage/).
+A task can be kept in any store of objects — a local directory, memory, or an S3-compatible bucket through boto3 — under the same keys. A writer that takes a task over from another machine moves it to the next epoch, and an earlier writer that gave its epoch is stopped; a tag names one generation for good. See [Keep tasks in object storage](https://tkhshtsh0917.github.io/limonium/guides/object-storage/).
 
 ## What is in it
 
@@ -179,13 +179,14 @@ On the main branch, a task can be kept in any store of objects — a local direc
 
 ## Status
 
-Early development: every interface may change before 1.0.0. 0.2.2 is the latest version. What is checked and what is not is in [What is verified](https://tkhshtsh0917.github.io/limonium/design/verification/).
+Early development: every interface may change before 1.0.0. 0.3.0 is the latest version. What is checked and what is not is in [What is verified](https://tkhshtsh0917.github.io/limonium/design/verification/).
 
 | Version | Goal | State |
 | --- | --- | --- |
 | 0.1.0 | A harness for reinforcement-learning experiments: in-memory operation, branching from any point, rewards computed from the log | Released |
 | 0.2.0 | A base for long-lived memory: local persistence, recovery, an archive format for object storage | Released |
-| 0.3.0 | Object storage, hand-over between machines, tags; then derived tables across tasks | In development: the first part is on the main branch |
+| 0.3.0 | Object storage, hand-over between machines, tags | Released |
+| Next | Derived tables across tasks, and what searches leave for later tasks | Planned: in 0.3.x if nothing breaks, else in the next version |
 
 ## Acknowledgements
 
