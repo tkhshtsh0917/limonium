@@ -26,7 +26,8 @@ class StoreCounts:
     received: int = 0
 
     def __post_init__(self) -> None:
-        # Not a field, so that the counts can be compared, copied and turned into a dict.
+        # Not a field, so that the counts can be compared and copied. dataclasses.asdict copies a Counter
+        # wrongly: as_dict reads the counts as plain values.
         self._lock = threading.Lock()
 
     def __getstate__(self) -> dict[str, object]:

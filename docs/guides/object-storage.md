@@ -78,7 +78,7 @@ save_task_to(store, "velmora", entries, ports.blobs, epoch=0)
 
 Writing a key only if it is new is the one step the storage must make atomic, and it is what keeps two writers from both committing the same generation. Amazon S3 and the stores that follow it take `If-None-Match: *`; Google Cloud Storage takes `x-goog-if-generation-match: 0` instead (`dialect=Dialect.GCS`; the header goes on the store's conditional writes alone, so the client may be shared). Opening a store writes the key `limonium/probe` twice with that condition, and refuses a store that lets the second write through (`UnsupportedStore`). A reader without leave to write opens with `check=False`.
 
-boto3 from 1.36 sends checksums with every upload, which some S3-compatible stores refuse; the two settings in the `Config` above turn that off where the store needs it. A conditional write that meets another one under way (HTTP 409) is sent again, at most three times.
+boto3 from 1.36 sends checksums with every upload, which some S3-compatible stores refuse; the two settings in the `Config` above turn that off where the store needs it. A conditional write that meets another one under way (HTTP 409) is sent again: at most three times in all.
 
 If the answer to a conditional write is lost and botocore sends it again, the store refuses it, as the key is there: the write made it. `put_new` then says that it was not written. Saving again is safe, as it finds the generation that was written; `take_over` and `tag_task` may fail though they wrote, which reading the task or the tag shows.
 
@@ -86,7 +86,7 @@ Listing costs requests as a store grows: saving lists the manifests of its task,
 
 ## Counting requests and bytes
 
-An object storage charges by requests and by the bytes it sends out. `StoreCounts` in `limonium.accounting` counts them as they happen: `S3ObjectStore(..., counts=counts)` adds every request it sends by the name of its S3 operation, failed or not, each page of a listing and each write sent again after a conflict included (the retries of botocore itself are not seen), and `CountedObjectStore(store)` counts the calls to any store, failed or not. `counts.as_dict()` reads them as plain values.
+An object storage charges by requests and by the bytes it sends out. `StoreCounts` in `limonium.accounting` counts them as they happen: `S3ObjectStore(..., counts=counts)` adds the requests it sends by the names of their S3 operations: every write, answered or not, each write sent again after a conflict included, and every read and page of a listing that was answered (the retries of botocore itself are not seen), and `CountedObjectStore(store)` counts the calls to any store, failed or not. `counts.as_dict()` reads them as plain values.
 
 ```python
 from limonium.accounting import CountedObjectStore

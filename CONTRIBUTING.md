@@ -30,7 +30,7 @@ mise run check
 
 `setup` installs the locked dependencies, the documentation tools and the Git hooks. `check` runs formatting, lint, mypy, the tests, the package build with a check that the sdist holds every test, the conformance data and the documentation whose examples the tests run, a strict build of the documentation site, and the secret scan with `uv run --frozen --no-sync`, so it never resolves or updates dependencies. For an intentional dependency change, edit `pyproject.toml`, run `mise exec -- uv lock`, review the diff, then run setup and check. `mise run format` applies formatting, and `mise run docs-serve` previews the documentation.
 
-The main CI job runs the same setup and check tasks. The documentation is built again and published from main by a workflow of its own. A compatibility job runs the tests on the oldest supported Python and on a newer one. Actions are pinned to commit SHAs; update the SHA and the version comment together. Changes that touch only Markdown files do not start CI, and a newer push to the same ref cancels the run in progress.
+The main CI job runs the same setup and check tasks. The documentation is built again and published from main by a workflow of its own. A compatibility job runs the tests on the oldest supported Python and on a newer one. Actions are pinned to commit SHAs; update the SHA and the version comment together. Every change starts CI, Markdown included, since the tests run the examples of the README and of the documentation; a newer push to the same ref cancels the run in progress.
 
 ## The contract
 

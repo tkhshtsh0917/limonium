@@ -32,9 +32,10 @@ class S3ObjectStore:
     true, opening writes `PROBE` twice with the condition that it be new, and refuses the store if
     the second write is not refused. With `Dialect.GCS`, the header is added through a hook on the
     client's events, to the conditional writes alone, so other stores and code may share the client.
-    Every request the store sends, failed or not, is counted in ``counts`` under the name of its S3
-    operation: a page of a listing, and a write sent again after a conflict, each count. The retries
-    of botocore itself are not seen, and are not counted.
+    The requests the store sends are counted in ``counts`` under the names of their S3 operations:
+    every write, answered or not, a write sent again after a conflict included, and every read and
+    page of a listing that was answered. The retries of botocore itself are not seen, and are not
+    counted.
 
     A conditional write whose answer was lost may be sent again by botocore and refused, as the key
     is there: the write it made itself. `put_new` then says that it was not written. Saving again
@@ -75,12 +76,21 @@ class S3ObjectStore:
                 raise UnsupportedStore(f"{bucket}/{prefix}{PROBE} was written over: the store ignores the condition")
 
     def put(self, key: str, data: bytes) -> None:
-        """Write ``data`` under ``key``, in place of what is there."""
+        """Write ``data`` under ``key``, in place of what is there.
+
+        Raises:
+            botocore.exceptions.ClientError: with the store's answer, if it refuses the write.
+        """
         self.counts.add("PutObject", sent=len(data))
         self._client.put_object(Bucket=self._bucket, Key=self._key(key), Body=data)
 
     def put_new(self, key: str, data: bytes) -> bool:
-        """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
+        """Write ``data`` under ``key`` if nothing is there, and say whether it was written.
+
+        Raises:
+            botocore.exceptions.ClientError: with the store's answer, if it refuses the write for another
+                reason than a key that is there, or still meets other writes after `ATTEMPTS` sendings.
+        """
         full, attempt = self._key(key), 1
 
         while True:
