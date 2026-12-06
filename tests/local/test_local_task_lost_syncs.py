@@ -85,3 +85,31 @@ def test_a_sync_that_loses_to_a_writer_of_the_same_segment_leaves_it_to_that_wri
 
     with RunningTask(tmp_path, "acme") as task:
         assert list(task.entries()) == recorded
+
+
+class _Paused(BaseException):
+    """A writer that stopped right before it writes its manifest, to go on later."""
+
+
+def test_a_writer_that_names_the_segment_after_the_loss_finds_it(tmp_path: Path) -> None:
+    run(tmp_path, 1)
+    held: list[tuple[str, bytes]] = []
+
+    class Deferred(DirectoryObjectStore):
+        def put_new(self, key: str, data: bytes) -> bool:
+            if "/manifest/" in key:
+                held.append((key, data))
+                raise _Paused
+            return super().put_new(key, data)
+
+    def taken_over_and_saved(task: RunningTask) -> None:
+        take_over(DirectoryObjectStore(tmp_path), "acme")
+
+        with pytest.raises(_Paused):
+            save_task_to(Deferred(tmp_path), "acme", task.entries(), task.blobs)
+
+    recorded = _lost(tmp_path, taken_over_and_saved)
+
+    # The paused writer commits a generation that names the segment the lost sync had written.
+    assert DirectoryObjectStore(tmp_path).put_new(*held[0])
+    assert list(load_task(tmp_path, "acme").entries) == recorded

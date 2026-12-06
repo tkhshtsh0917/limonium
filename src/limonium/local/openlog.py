@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..contract import Entry, OpValidationError, log_head, parse_entry_line
 from .blobs import DirectoryBlobStore
-from .durable import sync_directory
+from .durable import sync_directory, write_atomically
 from .errors import StoredTaskError
 from .generations import commit, next_manifest
 from .layout import latest_manifest, segment_key, segment_prefix, task_directory
@@ -40,11 +40,13 @@ def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int, re
     return _described(directory, key, entries, first)
 
 
-def renamed_back(directory: Path, key: str) -> None:
-    """Make the segment ``key``, which no manifest names, the open log again, and return once that is on disk."""
-    os.replace(directory / key, directory / OPEN)
-    sync_directory(directory / "log")
-    sync_directory(directory)
+def copied_back(directory: Path, key: str) -> None:
+    """Make the bytes of the segment ``key`` the open log again, and return once that is on disk.
+
+    The segment stays where it is: a writer may come to name it in the meantime, and then its
+    generation needs it. If none does, it is left unread.
+    """
+    write_atomically(directory / OPEN, (directory / key).read_bytes())
 
 
 def adopt_segment(root: Path, name: str) -> None:
@@ -52,7 +54,7 @@ def adopt_segment(root: Path, name: str) -> None:
 
     The mark of the sync names the segment. If no generation was written since, the manifest that
     names it is written. If another writer wrote one with the same entries, as a take over does, the
-    segment becomes the open log again, so that the task goes on after it; if that writer wrote
+    segment is copied back to the open log, so that the task goes on after it; if that writer wrote
     more entries, the segment is left unread. A task last written in a format that names no epoch was
     synced without marks: there, a segment no manifest names is taken for it, as before.
 
@@ -92,7 +94,7 @@ def _finish_marked(root: Path, name: str, manifest: Manifest | None, mark: SyncM
         _adopt(root, name, manifest, mark.segment)
     elif mark.segment.startswith(segment_prefix(1 + (0 if manifest is None else manifest.entries))):
         # Another writer wrote a generation with the same entries, as a take over does: go on after it.
-        renamed_back(directory, mark.segment)
+        copied_back(directory, mark.segment)
 
 
 def _finish_unmarked(root: Path, name: str, manifest: Manifest | None) -> None:

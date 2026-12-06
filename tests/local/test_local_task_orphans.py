@@ -104,7 +104,8 @@ def test_a_sync_after_which_the_task_was_taken_over_goes_on_after_the_new_genera
 
     assert _opened(tmp_path) == (len(entries), 2, 1)
     assert not (directory / "sync.json").exists()
-    assert not (directory / key).exists()
+    assert (directory / key).exists()
+    assert key not in {segment.key for segment in load_task(tmp_path, "acme").manifest.segments}
 
     with RunningTask(tmp_path, "acme") as task:
         assert task.sync() == 3

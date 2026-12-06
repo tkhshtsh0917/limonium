@@ -13,7 +13,7 @@ from .generations import commit, next_manifest
 from .layout import latest_manifest, task_directory
 from .lines import referenced_blobs
 from .objects import DirectoryObjectStore
-from .openlog import OPEN, renamed_back, renamed_to_segment
+from .openlog import OPEN, copied_back, renamed_to_segment
 from .syncmark import remove_mark
 
 
@@ -46,12 +46,12 @@ def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: in
     try:
         generation = commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
     except StoredTaskError:
-        # Another writer wrote the generation: the segment is the open log again, unless that writer's
-        # manifest names it, having written the same entries in the same bytes.
+        # Another writer wrote the generation: the segment is copied back to the open log, unless that
+        # writer's manifest names it, having written the same entries in the same bytes.
         latest = latest_manifest(store, name)
 
         if latest is None or segment.key not in {kept.key for kept in latest.segments}:
-            renamed_back(directory, segment.key)
+            copied_back(directory, segment.key)
 
         remove_mark(directory)
         raise
