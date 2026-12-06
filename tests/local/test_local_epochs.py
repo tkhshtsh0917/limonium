@@ -10,8 +10,16 @@ import pytest
 from local_setup import finished, started
 from world import drive, scripted
 
-from limonium.local import FORMAT, FORMAT_WITHOUT_EPOCH, StoredTaskError, load_task, read_manifest, save_task
-from limonium.local.layout import manifest_path
+from limonium.local import (
+    FORMAT,
+    FORMAT_WITHOUT_EPOCH,
+    DirectoryObjectStore,
+    StoredTaskError,
+    load_task,
+    read_manifest,
+    save_task,
+)
+from limonium.local.layout import manifest_key
 
 
 def test_a_new_task_is_written_at_epoch_zero(tmp_path: Path) -> None:
@@ -27,7 +35,7 @@ def test_a_task_written_before_epochs_is_read_and_continued_at_epoch_zero(tmp_pa
     episode, ports, remaining = started(1, 2)
     save_task(tmp_path, "acme", episode.kernel.entries(), ports.blobs)
     before = replace(load_task(tmp_path, "acme").manifest, epoch=None)
-    manifest_path(tmp_path / "tasks" / "acme", 1).write_bytes(before.to_bytes())
+    DirectoryObjectStore(tmp_path).put(manifest_key("acme", 1), before.to_bytes())
 
     assert "epoch" not in json.loads(before.to_bytes())
     assert load_task(tmp_path, "acme").manifest.format == FORMAT_WITHOUT_EPOCH

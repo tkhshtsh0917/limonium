@@ -1,15 +1,14 @@
-"""Generations of a task on disk: the manifest that adds a segment to the one before, written by one writer."""
+"""Generations of a task in a store: the manifest that adds a segment to the one before, written once."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
-from pathlib import Path
 
 from ..contract import Entry, fold, log_head, state_hash
-from .durable import create_exclusively
+from ..ports import ObjectStore
 from .errors import StoredTaskError
-from .layout import manifest_path
+from .layout import manifest_key
 from .manifest import Manifest, Segment
 
 
@@ -38,15 +37,13 @@ def next_manifest(
     )
 
 
-def commit(directory: Path, manifest: Manifest) -> int:
-    """Write ``manifest`` as the generation it names, and return the generation.
+def commit(store: ObjectStore, name: str, manifest: Manifest) -> int:
+    """Write ``manifest`` as the generation it names of the task kept under ``name``, and return the generation.
 
     Raises:
         StoredTaskError: if another writer wrote that generation in the meantime.
     """
-    try:
-        create_exclusively(manifest_path(directory, manifest.generation), manifest.to_bytes())
-    except FileExistsError as error:
-        raise StoredTaskError(f"another writer wrote generation {manifest.generation} of {directory.name!r}") from error
+    if not store.put_new(manifest_key(name, manifest.generation), manifest.to_bytes()):
+        raise StoredTaskError(f"another writer wrote generation {manifest.generation} of {name!r}")
 
     return manifest.generation

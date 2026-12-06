@@ -12,9 +12,10 @@ from .blobs import DirectoryBlobStore
 from .durable import sync_directory
 from .errors import StoredTaskError
 from .generations import commit, next_manifest
-from .layout import latest_manifest, segment_key
+from .layout import latest_manifest, segment_key, task_directory
 from .lines import referenced_blobs
 from .manifest import Segment
+from .objects import DirectoryObjectStore
 from .segments import read_log
 
 # The file of a running task that holds the entries after its last segment.
@@ -32,13 +33,15 @@ def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int) ->
     return _described(directory, key, entries, first)
 
 
-def adopt_segment(root: Path, directory: Path) -> None:
+def adopt_segment(root: Path, name: str) -> None:
     """Write the manifest that names a segment the open log was renamed to, if a sync stopped before it was written.
 
     Raises:
-        StoredTaskError: if the files of the task do not show one sync that stopped there.
+        StoredTaskError: if the files of the task kept under ``name`` below ``root`` do not show one
+            sync that stopped there.
     """
-    manifest = latest_manifest(directory)
+    store, directory = DirectoryObjectStore(root), task_directory(root, name)
+    manifest = latest_manifest(store, name)
     named = {segment.key for segment in manifest.segments} if manifest is not None else set()
     orphans = sorted(
         f"log/{path.name}" for path in (directory / "log").glob("*.jsonl") if f"log/{path.name}" not in named
@@ -47,7 +50,7 @@ def adopt_segment(root: Path, directory: Path) -> None:
     if not orphans:
         return
 
-    synced = read_log(directory, manifest) if manifest is not None else ()
+    synced = read_log(store, name, manifest) if manifest is not None else ()
     first = len(synced) + 1
     (key,) = orphans if len(orphans) == 1 else (None,)
 
@@ -56,9 +59,9 @@ def adopt_segment(root: Path, directory: Path) -> None:
 
     entries = (*synced, *_lines(directory / key, first))
     segment = _described(directory, key, entries, first)
-    store = DirectoryBlobStore(root)
+    blobs = DirectoryBlobStore(root)
 
-    commit(directory, next_manifest(manifest, entries, segment, referenced_blobs(entries, store)))
+    commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
 
 
 def _described(directory: Path, key: str, entries: Sequence[Entry], first: int) -> Segment:

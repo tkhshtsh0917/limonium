@@ -33,14 +33,14 @@ class RunningTask:
     """
 
     def __init__(self, root: Path | str, name: str) -> None:
-        self._root = Path(root)
+        self._root, self._name = Path(root), name
         self._directory = task_directory(self._root, name)
         self._lock = held_by_one_writer(self._directory)
         self.blobs = DirectoryBlobStore(self._root)
 
         try:
-            adopt_segment(self._root, self._directory)
-            self._generation = generation_of(self._directory)
+            adopt_segment(self._root, name)
+            self._generation = generation_of(self._root, name)
             self._synced = load_task(self._root, name).entries if self._generation else ()
             self._open = FileLog(self._directory / OPEN, first=len(self._synced) + 1)
         except BaseException:
@@ -74,7 +74,7 @@ class RunningTask:
         opened, entries = self._open.entries(), self.entries()
 
         if opened:
-            self._generation = synced(self._directory, self._generation, entries, opened[0].seq, self.blobs)
+            self._generation = synced(self._root, self._name, self._generation, entries, opened[0].seq, self.blobs)
             self._reopened(tuple(entries))
 
         return self._generation

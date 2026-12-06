@@ -52,11 +52,17 @@ class DirectoryObjectStore:
     def keys(self, prefix: str = "") -> list[str]:
         """Return, in increasing order, every key under the root that begins with ``prefix``.
 
-        Files whose names begin with a dot are left out: they are writes not yet moved into place.
+        Only the directory the prefix names up to its last ``/`` is walked. Files whose names begin
+        with a dot are left out: they are writes not yet moved into place.
         """
+        below = prefix.rpartition("/")[0]
+        start = self._root.joinpath(*below.split("/")) if below else self._root
         found = []
 
-        for path in self._root.rglob("*"):
+        if not start.is_dir() or (below and any(part.startswith(".") for part in below.split("/"))):
+            return []
+
+        for path in start.rglob("*"):
             parts = path.relative_to(self._root).parts
 
             if path.is_file() and not any(part.startswith(".") for part in parts):

@@ -10,8 +10,17 @@ from local_setup import finished, started
 from world import drive, scripted
 
 from limonium.contract import log_head
-from limonium.local import FORMAT, FORMER_FORMAT, Manifest, StoredTaskError, load_task, read_manifest, save_task
-from limonium.local.layout import latest_manifest, manifest_path
+from limonium.local import (
+    FORMAT,
+    FORMER_FORMAT,
+    DirectoryObjectStore,
+    Manifest,
+    StoredTaskError,
+    load_task,
+    read_manifest,
+    save_task,
+)
+from limonium.local.layout import latest_manifest, manifest_key
 from limonium.local.lines import log_digest
 
 
@@ -29,7 +38,6 @@ def _in_two_generations(root: Path) -> tuple[Manifest, int]:
 
 def _as_former(root: Path, generation: int) -> None:
     """Write generation ``generation`` again as the former format had it: the digest of the bytes, and no heads."""
-    directory = root / "tasks" / "acme"
     entries = load_task(root, "acme", generation).entries
     manifest = load_task(root, "acme", generation).manifest
     former = replace(
@@ -39,7 +47,7 @@ def _as_former(root: Path, generation: int) -> None:
         segments=tuple(replace(segment, head=None) for segment in manifest.segments),
     )
 
-    manifest_path(directory, generation).write_bytes(former.to_bytes())
+    DirectoryObjectStore(root).put(manifest_key("acme", generation), former.to_bytes())
 
 
 def test_a_manifest_names_the_head_of_the_log_after_every_segment_and_at_its_end(tmp_path: Path) -> None:
@@ -54,11 +62,10 @@ def test_a_manifest_names_the_head_of_the_log_after_every_segment_and_at_its_end
 
 def test_a_segment_put_in_the_place_of_another_is_found_where_it_stands(tmp_path: Path) -> None:
     manifest, _ = _in_two_generations(tmp_path)
-    directory = tmp_path / "tasks" / "acme"
     first, second = manifest.segments
     exchanged = replace(manifest, segments=(replace(first, head=second.head), second))
 
-    manifest_path(directory, manifest.generation).write_bytes(exchanged.to_bytes())
+    DirectoryObjectStore(tmp_path).put(manifest_key("acme", manifest.generation), exchanged.to_bytes())
 
     with pytest.raises(StoredTaskError, match=f"{first.key} does not continue"):
         load_task(tmp_path, "acme")
@@ -74,8 +81,7 @@ def test_a_task_written_in_the_former_format_is_read_and_checked_by_its_bytes(tm
     assert (task.manifest.log_head, task.manifest.segments[0].head) == (None, None)
     assert list(task.entries) == list(episode.kernel.entries())
 
-    directory = tmp_path / "tasks" / "acme"
-    manifest_path(directory, 1).write_bytes(replace(task.manifest, log_sha256="0" * 64).to_bytes())
+    DirectoryObjectStore(tmp_path).put(manifest_key("acme", 1), replace(task.manifest, log_sha256="0" * 64).to_bytes())
 
     with pytest.raises(StoredTaskError, match="not the one"):
         load_task(tmp_path, "acme")
@@ -115,7 +121,7 @@ def test_a_task_of_the_former_format_is_not_continued_by_another_log(tmp_path: P
 def test_a_manifest_whose_heads_do_not_go_with_its_format_is_not_read(tmp_path: Path, change: str) -> None:
     episode, ports = finished(0)
     save_task(tmp_path, "acme", episode.kernel.entries(), ports.blobs)
-    manifest = latest_manifest(tmp_path / "tasks" / "acme")
+    manifest = latest_manifest(DirectoryObjectStore(tmp_path), "acme")
     assert manifest is not None
     (segment,) = manifest.segments
     data = {

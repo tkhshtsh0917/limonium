@@ -1,31 +1,35 @@
-"""Blobs in a directory, one file for each, named by the digest of its content."""
+"""Blobs in a store of objects, one object for each, under a key named by the digest of its content."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from ..contract import blob_id, is_digest
-from ..ports import BlobNotFound
-from .durable import write_atomically
+from ..ports import BlobNotFound, ObjectNotFound, ObjectStore
+from .objects import DirectoryObjectStore
 
 
-class DirectoryBlobStore:
-    """Blobs under ``root/blobs``, in two levels of directories named by the first characters of the digest.
+def blob_key(blob: str) -> str:
+    """Return the key of ``blob``: two levels named by the first characters of its digest, then the digest."""
+    return f"blobs/{blob[:2]}/{blob[2:4]}/{blob}"
 
-    Reading does not check that a file still holds what its name says: reading a task back does
+
+class ObjectBlobStore:
+    """Blobs under ``blobs/`` in a store of objects, shared by every task the store keeps.
+
+    Reading does not check that an object still holds what its key says: reading a task back does
     that once for every blob the task needs.
     """
 
-    def __init__(self, root: Path | str) -> None:
-        self._directory = Path(root) / "blobs"
+    def __init__(self, objects: ObjectStore) -> None:
+        self._objects = objects
 
     def put(self, data: bytes) -> str:
         """Store ``data`` and return its identifier. Content that is there already is not written again."""
         blob = blob_id(data)
-        path = self.path(blob)
 
-        if not path.is_file():
-            write_atomically(path, data)
+        if blob not in self:
+            self._objects.put(blob_key(blob), data)
 
         return blob
 
@@ -33,19 +37,35 @@ class DirectoryBlobStore:
         """Return the content of ``blob``.
 
         Raises:
-            BlobNotFound: if no file holds it.
+            BlobNotFound: if the store does not hold it.
         """
         if not is_digest(blob):
             raise BlobNotFound(blob)
 
         try:
-            return self.path(blob).read_bytes()
-        except FileNotFoundError:
+            return self._objects.get(blob_key(blob))
+        except ObjectNotFound:
             raise BlobNotFound(blob) from None
 
     def __contains__(self, blob: str) -> bool:
-        return is_digest(blob) and self.path(blob).is_file()
+        if not is_digest(blob):
+            return False
+
+        try:
+            self._objects.get(blob_key(blob), 0, 0)
+        except ObjectNotFound:
+            return False
+
+        return True
+
+
+class DirectoryBlobStore(ObjectBlobStore):
+    """Blobs under ``root/blobs``, one file for each, as `DirectoryObjectStore` keeps them."""
+
+    def __init__(self, root: Path | str) -> None:
+        self._root = Path(root)
+        super().__init__(DirectoryObjectStore(self._root))
 
     def path(self, blob: str) -> Path:
         """Return the file that holds, or would hold, ``blob``."""
-        return self._directory / blob[:2] / blob[2:4] / blob
+        return self._root.joinpath(*blob_key(blob).split("/"))

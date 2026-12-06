@@ -10,7 +10,15 @@ from pathlib import Path
 import pytest
 from local_setup import finished
 
-from limonium.local import FORMAT, DirectoryBlobStore, Manifest, StoredTaskError, load_task, save_task
+from limonium.local import (
+    FORMAT,
+    DirectoryBlobStore,
+    DirectoryObjectStore,
+    Manifest,
+    StoredTaskError,
+    load_task,
+    save_task,
+)
 from limonium.local.layout import latest_manifest
 
 
@@ -19,7 +27,7 @@ def _rewritten(root: Path, change: Callable[[Path, Manifest], Manifest]) -> None
     episode, ports = finished(0)
     save_task(root, "acme", episode.kernel.entries(), ports.blobs)
     directory = root / "tasks" / "acme"
-    manifest = latest_manifest(directory)
+    manifest = latest_manifest(DirectoryObjectStore(root), "acme")
     assert manifest is not None
     path = directory / "manifest" / f"{manifest.generation:020}.json"
     path.write_bytes(change(directory, manifest).to_bytes())

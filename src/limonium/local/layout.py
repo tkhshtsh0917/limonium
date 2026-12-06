@@ -1,10 +1,18 @@
-"""Where the parts of a task lie under a root, and the names a task may be kept under."""
+"""Where the parts of a task lie in a store of objects, and the names a task may be kept under.
+
+    blobs/{aa}/{bb}/{sha256}
+    tasks/{name}/log/{first_seq:020}-{last_seq:020}.jsonl
+    tasks/{name}/manifest/{generation:020}.json
+
+A local root keeps the same keys as paths below it, so its files are those of the store.
+"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
+from ..ports import ObjectNotFound, ObjectStore
 from .errors import StoredTaskError
 from .manifest import Manifest
 from .reading import read_manifest
@@ -13,8 +21,8 @@ _NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}")
 _MANIFEST = re.compile(r"\d{20}\.json")
 
 
-def task_directory(root: Path, name: str) -> Path:
-    """Return the directory of the task kept under ``name``.
+def task_prefix(name: str) -> str:
+    """Return the prefix of the keys of the task kept under ``name``.
 
     Raises:
         StoredTaskError: if ``name`` is not 1 to 200 letters, digits, dots, underscores or hyphens,
@@ -23,49 +31,58 @@ def task_directory(root: Path, name: str) -> Path:
     if not _NAME.fullmatch(name):
         raise StoredTaskError(f"a task cannot be kept under the name {name!r}")
 
-    return root / "tasks" / name
+    return f"tasks/{name}/"
+
+
+def task_directory(root: Path, name: str) -> Path:
+    """Return the directory, below the local ``root``, that holds the keys of the task kept under ``name``.
+
+    Raises:
+        StoredTaskError: if ``name`` cannot be used.
+    """
+    return root.joinpath(*task_prefix(name).split("/")[:-1])
 
 
 def segment_key(first: int, last: int) -> str:
-    """Return where, under the directory of its task, the segment of entries ``first`` to ``last`` lies."""
+    """Return where, below the prefix of its task, the segment of entries ``first`` to ``last`` lies."""
     return f"log/{first:020}-{last:020}.jsonl"
 
 
-def manifest_path(directory: Path, generation: int) -> Path:
-    """Return the manifest of ``generation`` of the task in ``directory``."""
-    return directory / "manifest" / f"{generation:020}.json"
+def manifest_key(name: str, generation: int) -> str:
+    """Return the key of the manifest of ``generation`` of the task kept under ``name``."""
+    return f"{task_prefix(name)}manifest/{generation:020}.json"
 
 
-def latest_generation(directory: Path) -> int:
-    """Return the latest generation of the task in ``directory``, or 0 if it has none."""
-    manifests = directory / "manifest"
+def latest_generation(store: ObjectStore, name: str) -> int:
+    """Return the latest generation of the task kept under ``name`` in ``store``, or 0 if it has none."""
+    prefix = f"{task_prefix(name)}manifest/"
+    found = (key[len(prefix) :] for key in store.keys(prefix))
 
-    if not manifests.is_dir():
-        return 0
-
-    return max((int(path.stem) for path in manifests.iterdir() if _MANIFEST.fullmatch(path.name)), default=0)
+    return max((int(rest[:20]) for rest in found if _MANIFEST.fullmatch(rest)), default=0)
 
 
-def latest_manifest(directory: Path) -> Manifest | None:
-    """Return the manifest of the latest generation of the task in ``directory``, or None if it has none.
+def latest_manifest(store: ObjectStore, name: str) -> Manifest | None:
+    """Return the manifest of the latest generation of the task kept under ``name``, or None if it has none.
 
     Raises:
         StoredTaskError: if that manifest cannot be read.
     """
-    generation = latest_generation(directory)
+    generation = latest_generation(store, name)
 
-    return None if generation == 0 else manifest_of(directory, generation)
+    return None if generation == 0 else manifest_of(store, name, generation)
 
 
-def manifest_of(directory: Path, generation: int) -> Manifest:
-    """Return the manifest of ``generation`` of the task in ``directory``.
+def manifest_of(store: ObjectStore, name: str, generation: int) -> Manifest:
+    """Return the manifest of ``generation`` of the task kept under ``name`` in ``store``.
 
     Raises:
         StoredTaskError: if there is no such generation, or its manifest cannot be read.
     """
-    path = manifest_path(directory, generation)
+    key = manifest_key(name, generation)
 
-    if not path.is_file():
-        raise StoredTaskError(f"{directory.name!r} has no generation {generation}")
+    try:
+        data = store.get(key)
+    except ObjectNotFound:
+        raise StoredTaskError(f"{name!r} has no generation {generation}") from None
 
-    return read_manifest(path.read_bytes(), str(path))
+    return read_manifest(data, key)

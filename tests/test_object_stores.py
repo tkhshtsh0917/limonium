@@ -58,6 +58,8 @@ def test_keys_are_listed_in_order_by_their_prefix(store: ObjectStore) -> None:
     assert store.keys("tasks/a") == ["tasks/a/manifest/1", "tasks/ab/log/1"]
     assert store.keys("tasks/a/") == ["tasks/a/manifest/1"]
     assert store.keys() == ["blobs/aa/bb/c", "tasks/a/manifest/1", "tasks/ab/log/1", "tasks/b/manifest/2"]
+    assert store.keys("tasks/a/manifest/1") == ["tasks/a/manifest/1"]
+    assert store.keys("tasks/c/") == store.keys("../tasks/") == store.keys("tasks/a/manifest/1/") == []
 
 
 @pytest.mark.parametrize(

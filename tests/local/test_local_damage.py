@@ -8,7 +8,7 @@ import pytest
 from local_setup import finished, started
 from world import scripted
 
-from limonium.local import StoredTaskError, load_task, save_task, saving
+from limonium.local import DirectoryObjectStore, StoredTaskError, load_task, save_task, saving
 from limonium.local.layout import latest_manifest
 
 
@@ -65,11 +65,11 @@ def test_a_generation_that_another_writer_wrote_first_is_not_overwritten(
     episode, ports, rest = started(1, 1)
     save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs)
     directory = tmp_path / "tasks" / "run"
-    first = latest_manifest(directory)
+    first = latest_manifest(DirectoryObjectStore(tmp_path), "run")
     episode.step(scripted(rest)(episode.context()))
     # The other writer creates the next generation after this one has read the latest.
     (directory / "manifest" / f"{2:020}.json").write_bytes(b"{}")
-    monkeypatch.setattr(saving, "latest_manifest", lambda _: first)
+    monkeypatch.setattr(saving, "latest_manifest", lambda *_: first)
 
     with pytest.raises(StoredTaskError, match="another writer"):
         save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs)

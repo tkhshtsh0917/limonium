@@ -10,19 +10,20 @@ from ..ports import BlobStore
 from .durable import sync_file
 from .errors import StoredTaskError
 from .generations import commit, next_manifest
-from .layout import latest_manifest
+from .layout import latest_manifest, task_directory
 from .lines import referenced_blobs
+from .objects import DirectoryObjectStore
 from .openlog import OPEN, renamed_to_segment
 
 
-def generation_of(directory: Path) -> int:
-    """Return the latest generation of the task in ``directory``, or 0 if none was written."""
-    manifest = latest_manifest(directory)
+def generation_of(root: Path, name: str) -> int:
+    """Return the latest generation of the task kept under ``name`` below ``root``, or 0 if none was written."""
+    manifest = latest_manifest(DirectoryObjectStore(root), name)
 
     return 0 if manifest is None else manifest.generation
 
 
-def synced(directory: Path, read: int, entries: Sequence[Entry], first: int, blobs: BlobStore) -> int:
+def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: int, blobs: BlobStore) -> int:
     """Rename the open log, which holds ``entries`` from entry ``first`` on, to the next segment, and commit it.
 
     ``read`` is the generation the writer read last. Return the generation written.
@@ -30,14 +31,15 @@ def synced(directory: Path, read: int, entries: Sequence[Entry], first: int, blo
     Raises:
         StoredTaskError: if another writer wrote a generation since ``read``. Nothing is changed then.
     """
-    manifest = latest_manifest(directory)
+    store = DirectoryObjectStore(root)
+    manifest = latest_manifest(store, name)
 
     if (0 if manifest is None else manifest.generation) != read:
-        raise StoredTaskError(f"another writer wrote a generation of {directory.name!r} after generation {read}")
+        raise StoredTaskError(f"another writer wrote a generation of {name!r} after generation {read}")
 
-    segment = renamed_to_segment(directory, entries, first)
+    segment = renamed_to_segment(task_directory(root, name), entries, first)
 
-    return commit(directory, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+    return commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
 
 
 def expect_discardable(directory: Path, synced_entries: int, opened: Sequence[Entry]) -> None:
