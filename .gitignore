@@ -24,7 +24,8 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-MANIFEST
+# The file of distutils at the root; anchored, so the manifest/ of a task kept in tests/fixtures is not ignored.
+/MANIFEST
 
 # PyInstaller
 #   Usually these files are written by a python script from a template

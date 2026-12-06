@@ -1,12 +1,11 @@
 name: checks
 on:
+  # Markdown is not skipped: the tests run the examples of the README and of docs/.
   push:
     paths-ignore:
-      - "**/*.md"
       - "LICENSE"
   pull_request:
     paths-ignore:
-      - "**/*.md"
       - "LICENSE"
   workflow_dispatch:
 permissions:

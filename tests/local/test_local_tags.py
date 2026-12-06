@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 import pytest
@@ -106,3 +107,28 @@ def test_a_local_root_keeps_tags_under_the_same_keys(tmp_path: Path) -> None:
 
     assert json.loads((tmp_path / "tags" / "point.json").read_bytes())["generation"] == 1
     assert load_tagged(root, "point").entries == tuple(episode.kernel.entries())
+
+
+def test_of_writers_that_race_to_tag_one_name_exactly_one_writes_it() -> None:
+    memory = _in_two_generations()
+    start, written = threading.Barrier(8), list[int]()
+
+    def tag(generation: int) -> None:
+        start.wait()
+
+        try:
+            tag_task(memory, "chosen", "acme", generation)
+            written.append(generation)
+        except StoredTaskError:
+            pass
+
+    threads = [threading.Thread(target=tag, args=(1 + number % 2,)) for number in range(8)]
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    assert len(written) == 1
+    assert tagged(memory, "chosen") == ("acme", written[0])
