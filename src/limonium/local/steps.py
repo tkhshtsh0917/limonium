@@ -1,4 +1,4 @@
-"""What a running task does to its files: take its next generation, sync its open log, or empty it."""
+"""What a running task does to its files: sync its open log into the next generation, or empty it."""
 
 from __future__ import annotations
 

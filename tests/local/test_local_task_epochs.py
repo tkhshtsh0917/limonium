@@ -21,16 +21,31 @@ def _recorded_after_sync(root: Path) -> int:
         return len(task.entries())
 
 
-def test_a_running_task_keeps_the_epoch_it_opened_at_in_its_lock(tmp_path: Path) -> None:
+def _epochs(lock: Path) -> list[object]:
+    return [json.loads(line) for line in lock.read_bytes().splitlines() if line]
+
+
+def test_a_running_task_adds_each_epoch_it_opens_at_to_its_lock(tmp_path: Path) -> None:
     run(tmp_path, 1)
     lock = tmp_path / "tasks" / "acme" / "writer.lock"
+    RunningTask(tmp_path, "acme").close()
 
-    assert json.loads(lock.read_bytes()) == {"epoch": 0}
+    assert _epochs(lock) == [{"epoch": 0}]
 
     take_over(DirectoryObjectStore(tmp_path), "acme")
     RunningTask(tmp_path, "acme").close()
 
-    assert json.loads(lock.read_bytes()) == {"epoch": 1}
+    assert _epochs(lock) == [{"epoch": 0}, {"epoch": 1}]
+
+
+def test_a_lock_whose_last_write_was_cut_off_keeps_the_epoch_before(tmp_path: Path) -> None:
+    _recorded_after_sync(tmp_path)
+    lock = tmp_path / "tasks" / "acme" / "writer.lock"
+    lock.write_bytes(lock.read_bytes() + b'\n{"epo')
+    take_over(DirectoryObjectStore(tmp_path), "acme")
+
+    with pytest.raises(TaskTakenOver):
+        RunningTask(tmp_path, "acme")
 
 
 def test_an_open_log_recorded_before_a_take_over_stops_the_opening(tmp_path: Path) -> None:

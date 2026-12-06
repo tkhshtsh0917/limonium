@@ -64,7 +64,11 @@ def head(client: Any, bucket: str, full: str, counts: StoreCounts) -> None:
 
 
 def listed(client: Any, bucket: str, prefix: str, counts: StoreCounts) -> list[str]:
-    """Return, in increasing order, every key of ``bucket`` that begins with ``prefix``, page by page."""
+    """Return, in increasing order, every key of ``bucket`` that begins with ``prefix``, page by page.
+
+    Raises:
+        botocore.exceptions.ClientError: with the store's answer, if it refuses a page.
+    """
     found: list[str] = []
 
     try:

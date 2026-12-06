@@ -35,8 +35,10 @@ class RunningTask:
     The task holds off other running tasks, not writers through a store. A writer that takes the task
     over (`take_over`) makes its next sync fail. The open log is kept, also when the sync had stopped
     after its rename, but its entries were recorded at an earlier epoch: opening the task again stops
-    with `TaskTakenOver` until the open log is moved aside. Take a task over only when its running
-    task is gone.
+    with `TaskTakenOver` until the open log is moved aside. If that writer wrote more entries since,
+    the open log does not follow its log, and opening stops with `StoredTaskError` instead; a segment
+    of a sync that had stopped after its rename is then left unread. Take a task over only when its
+    running task is gone.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.
@@ -99,13 +101,12 @@ class RunningTask:
         if opened:
             try:
                 self._generation = synced(self._root, self._name, self._generation, entries, opened[0].seq, self.blobs)
+                self._reopened(tuple(entries))
             except BaseException:
                 # The open log may be a segment now: nothing more is written through this task.
                 self._failed = True
                 self._open.close()
                 raise
-
-            self._reopened(tuple(entries))
 
         return self._generation
 

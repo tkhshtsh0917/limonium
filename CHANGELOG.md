@@ -6,11 +6,11 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 ### Changed
 
-- A running task that was taken over no longer goes on with its open log. It keeps the epoch it opened at in `writer.lock`, and opening it again stops with `TaskTakenOver` when the open log holds entries recorded at an earlier epoch than the latest generation; moving `open.jsonl` aside drops them. A `writer.lock` written by 0.3.0 or before holds no epoch, and is not checked.
+- A running task that was taken over no longer goes on with its open log. It adds each epoch it opens at to `writer.lock`, a line for each, and opening it again stops with `TaskTakenOver` when the open log holds entries recorded at an earlier epoch than the latest generation; moving `open.jsonl` aside drops them. If the writer that took the task over wrote more entries since, opening stops with `StoredTaskError` as in 0.3.0, and the segment of a sync that had stopped after its rename is left unread. A lock that holds no epoch it can read, as one written by 0.3.0 or a root copied without its lock, is not checked; a root opened by 0.3.1 should not be gone on with by 0.3.0, which leaves an older epoch in the lock.
 
 ### Fixed
 
-- A sync that lost to another writer, or stopped after its rename while another writer wrote a generation, copies its segment back to the open log instead of renaming it. A writer that came to name that segment in the meantime found it gone, and its generation could not be read. A sync that loses to a writer of the same segment leaves the entries to that writer's generation, which the notes of 0.3.0 left out when they said that the open log is kept.
+- A sync that lost to another writer, or stopped after its rename while another writer wrote a generation with the same entries, copies its segment back to the open log instead of renaming it. A writer that came to name that segment in the meantime found it gone, and its generation could not be read. A sync that loses to a writer of the same segment leaves the entries to that writer's generation, which the notes of 0.3.0 left out when they said that the open log is kept.
 - `S3ObjectStore` counts a read or a page of a listing that the store answered with an error, and no longer counts a `HeadObject` that got no answer. `DirectoryObjectStore.get` takes the size of the file it opened, not of what the path names by then.
 - A `RunningTask` whose sync failed takes nothing more: `append`, `sync` and `discard_opening` raise `StoredTaskError` until the task is closed and opened again. Its open log could have become a segment by then, and an entry added to it went into a segment that a generation names, or was lost when the task was opened again.
 

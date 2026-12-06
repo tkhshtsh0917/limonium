@@ -1,6 +1,7 @@
 """The epoch a running task was opened at, kept in the lock of its task, and the check made on opening it again.
 
-A running task writes the epoch of the latest generation into ``writer.lock`` when it opens. If the
+A running task adds the epoch of the latest generation to ``writer.lock`` when it opens, a line for
+each epoch it held. If the
 task is taken over in the meantime, the entries of its open log were recorded at an earlier epoch
 than the latest, and opening the task again stops instead of going on with them after the
 generation of the writer that took it over.
@@ -21,25 +22,30 @@ from .running import FileLog
 
 
 def held_epoch(lock: BinaryIO) -> int | None:
-    """Return the epoch written into the open ``lock``, or None if it holds none, as before 0.3.1."""
+    """Return the last epoch written whole into the open ``lock``, or None if it holds none, as before 0.3.1."""
     lock.seek(0)
 
-    try:
-        document = json.loads(lock.read() or b"null")
-    except ValueError:
-        return None
+    for line in reversed(lock.read().splitlines()):
+        epoch = _epoch_in(line)
 
-    epoch = document.get("epoch") if isinstance(document, dict) else None
+        if epoch is not None:
+            return epoch
 
-    return epoch if type(epoch) is int and epoch >= 0 else None
+    return None
 
 
 def hold_epoch(lock: BinaryIO, epoch: int) -> None:
-    """Write ``epoch`` into the open ``lock`` in place of what it held, and return once it is on disk."""
+    """Add ``epoch`` to the open ``lock`` if it is not the last one held, and return once it is on disk.
+
+    The lock only grows, a line for each epoch: a write cut off leaves the epoch before it readable,
+    and the check stays as strict as it was.
+    """
+    if held_epoch(lock) == epoch:
+        return
+
     document: dict[str, CanonicalValue] = {"epoch": epoch}
 
-    lock.truncate(0)
-    lock.write(canonical_bytes(document))
+    lock.write(b"\n" + canonical_bytes(document) + b"\n")
     lock.flush()
     sync_file(lock.fileno())
 
@@ -74,3 +80,14 @@ def _expect_own(before: int | None, latest: int, opened: Sequence[Entry], name: 
             f"{name!r} was taken over at epoch {latest}; its open log holds entries recorded at epoch {before}: "
             "move open.jsonl aside to drop them and go on from the latest generation"
         )
+
+
+def _epoch_in(line: bytes) -> int | None:
+    try:
+        document = json.loads(line)
+    except ValueError:
+        return None
+
+    epoch = document.get("epoch") if isinstance(document, dict) else None
+
+    return epoch if type(epoch) is int and epoch >= 0 else None
