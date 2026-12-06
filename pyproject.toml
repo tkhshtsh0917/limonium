@@ -16,6 +16,8 @@ dependencies = []
 [project.optional-dependencies]
 # Counting tokens with a model's own tokenizer (limonium.counters).
 tokenizers = ["tokenizers>=0.21,<1"]
+# Keeping tasks in an S3-compatible object storage (limonium.s3).
+s3 = ["boto3>=1.40,<2"]
 
 [project.urls]
 Repository = "https://github.com/tkhshtsh0917/limonium"
@@ -30,6 +32,8 @@ dev = [
   "build>=1,<2",
   "setuptools>=77.0.3",
   "tokenizers>=0.21,<1",
+  "boto3>=1.40,<2",
+  "moto[s3]>=5.1,<6",
 ]
 
 [tool.setuptools.packages.find]
@@ -60,3 +64,8 @@ disallow_untyped_defs = true
 warn_unused_ignores = true
 no_implicit_optional = true
 follow_imports = "silent"
+
+[[tool.mypy.overrides]]
+# boto3 and moto ship no types; limonium.s3 types the few calls it makes.
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "moto", "moto.*"]
+ignore_missing_imports = true

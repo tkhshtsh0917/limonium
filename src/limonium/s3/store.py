@@ -1,0 +1,131 @@
+"""An `ObjectStore` in a bucket of an S3-compatible storage, below a prefix, over a boto3 client."""
+
+from __future__ import annotations
+
+import threading
+from contextlib import AbstractContextManager, nullcontext
+from typing import Any
+
+from botocore.exceptions import ClientError
+
+from ..ports import ObjectNotFound, object_key
+from .dialects import CONFLICT, NOT_FOUND, PRECONDITION_FAILED, Dialect, UnsupportedStore, code_of, put_if_new
+
+# The key written when a store is opened, to see that it keeps the condition of a new key.
+PROBE = "limonium/probe"
+# AWS asks for a conditional write that met another under way to be sent again.
+ATTEMPTS = 3
+
+
+class S3ObjectStore:
+    """Objects in ``bucket`` below ``prefix`` (empty, or ending in ``/``), through the boto3 S3 ``client``.
+
+    Where to connect, how to sign in and how to retry are the client's settings. When ``check`` is
+    true, opening writes `PROBE` twice with the condition that it be new, and refuses the store if
+    the second write is not refused. With `Dialect.GCS`, give the store a client of its own: the
+    header is added through the client's events.
+
+    Raises:
+        UnsupportedStore: if the store does not keep the condition of a new key.
+        ValueError: if ``prefix`` is neither empty nor a key followed by ``/``.
+    """
+
+    def __init__(
+        self, client: Any, bucket: str, prefix: str = "", dialect: Dialect = Dialect.S3, *, check: bool = True
+    ) -> None:
+        if prefix and not (prefix.endswith("/") and _is_key(prefix[:-1])):
+            raise ValueError(f"{prefix!r} is not a prefix: a key followed by '/'")
+
+        self._client, self._bucket, self._prefix, self._dialect = client, bucket, prefix, dialect
+        self._lock = threading.Lock()
+
+        if check:
+            self.put_new(PROBE, b"")
+
+            if self.put_new(PROBE, b""):
+                raise UnsupportedStore(f"{bucket}/{prefix}{PROBE} was written over: the store ignores the condition")
+
+    def put(self, key: str, data: bytes) -> None:
+        """Write ``data`` under ``key``, in place of what is there."""
+        with self._writing():
+            self._client.put_object(Bucket=self._bucket, Key=self._key(key), Body=data)
+
+    def put_new(self, key: str, data: bytes) -> bool:
+        """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
+        full, attempt = self._key(key), 1
+
+        while True:
+            try:
+                with self._writing():
+                    put_if_new(self._client, self._dialect, self._bucket, full, data)
+                return True
+            except ClientError as error:
+                if code_of(error) in PRECONDITION_FAILED:
+                    return False
+
+                if code_of(error) not in CONFLICT or attempt == ATTEMPTS:
+                    raise
+
+                attempt += 1
+
+    def get(self, key: str, start: int = 0, end: int | None = None) -> bytes:
+        """Return the bytes ``start`` to ``end`` of ``key``, reading only those.
+
+        Raises:
+            ObjectNotFound: if nothing is kept under ``key``.
+            ValueError: if the range is not within ``0 <= start <= end``.
+        """
+        full = self._key(key)
+
+        if start < 0 or (end is not None and end < start):
+            raise ValueError(f"bytes {start} to {end} are not a range")
+
+        if end == start:
+            self._head(key, full)
+            return b""
+
+        ranged = {} if start == 0 and end is None else {"Range": f"bytes={start}-{'' if end is None else end - 1}"}
+
+        try:
+            return bytes(self._client.get_object(Bucket=self._bucket, Key=full, **ranged)["Body"].read())
+        except ClientError as error:
+            if code_of(error) in NOT_FOUND:
+                raise ObjectNotFound(key) from None
+
+            if code_of(error) != "InvalidRange":
+                raise
+
+        self._head(key, full)  # The range starts past the end of an object that is there.
+        return b""
+
+    def keys(self, prefix: str = "") -> list[str]:
+        """Return, in increasing order, every key below the store's prefix that begins with ``prefix``."""
+        pages = self._client.get_paginator("list_objects_v2").paginate(
+            Bucket=self._bucket, Prefix=self._prefix + prefix
+        )
+
+        return sorted(item["Key"][len(self._prefix) :] for page in pages for item in page.get("Contents", []))
+
+    def _head(self, key: str, full: str) -> None:
+        try:
+            self._client.head_object(Bucket=self._bucket, Key=full)
+        except ClientError as error:
+            if code_of(error) in NOT_FOUND:
+                raise ObjectNotFound(key) from None
+            raise
+
+    def _key(self, key: str) -> str:
+        return self._prefix + object_key(key)
+
+    def _writing(self) -> AbstractContextManager[object]:
+        # A write of GCS must not be signed while another adds the header of a new key to the same client.
+        return self._lock if self._dialect is Dialect.GCS else nullcontext()
+
+
+def _is_key(text: str) -> bool:
+    try:
+        object_key(text)
+    except ValueError:
+        return False
+
+    return True

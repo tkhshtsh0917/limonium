@@ -1,4 +1,4 @@
-"""Tasks to write to disk, carried out over the fixed corpus: shared by the tests of tasks on disk."""
+"""Tasks to keep in a store, carried out over the fixed corpus: shared by the tests of tasks on disk and in buckets."""
 
 from __future__ import annotations
 

@@ -1,24 +1,31 @@
-"""The stores of objects in memory and in a local directory keep the same promises."""
+"""The stores of objects in memory, in a local directory and in an S3-compatible bucket keep the same promises."""
 
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from s3_setup import BUCKET, bucket
 
 from limonium import MemoryObjectStore, ObjectNotFound, ObjectStore
 from limonium.local import DirectoryObjectStore
 from limonium.ports import MAX_KEY, object_key
+from limonium.s3 import S3ObjectStore
 
 Make = Callable[[Path], ObjectStore]
 STORES: dict[str, Make] = {"memory": lambda _: MemoryObjectStore(), "directory": DirectoryObjectStore}
 
 
-@pytest.fixture(params=sorted(STORES))
-def store(request: pytest.FixtureRequest, tmp_path: Path) -> ObjectStore:
-    return STORES[request.param](tmp_path)
+@pytest.fixture(params=[*sorted(STORES), "s3"])
+def store(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ObjectStore]:
+    if request.param != "s3":
+        yield STORES[request.param](tmp_path)
+        return
+
+    with bucket(monkeypatch) as client:
+        yield S3ObjectStore(client, BUCKET, check=False)
 
 
 def test_a_new_key_is_written_once_and_kept(store: ObjectStore) -> None:
@@ -74,6 +81,9 @@ def test_a_key_that_breaks_the_rule_is_refused(store: ObjectStore, key: str) -> 
 
 
 def test_of_writers_that_race_for_a_new_key_exactly_one_wins(store: ObjectStore) -> None:
+    if isinstance(store, S3ObjectStore):
+        pytest.skip("moto does not promise that racing conditional writes are atomic: checked by hand on a real store")
+
     key, winners = "tasks/a/manifest/00000000000000000002.json", list[int]()
     start = threading.Barrier(8)
 
