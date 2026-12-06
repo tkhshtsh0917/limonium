@@ -35,6 +35,12 @@ def test_a_new_key_is_written_once_and_kept(store: ObjectStore) -> None:
     assert store.get("tasks/a/manifest/1.json") == b"first"
 
 
+@pytest.mark.parametrize("data", [b"", b"x", b"the same bytes, written twice"])
+def test_a_new_key_is_written_once_whatever_bytes_come_again(store: ObjectStore, data: bytes) -> None:
+    assert store.put_new("tasks/a/manifest/1.json", data)
+    assert not store.put_new("tasks/a/manifest/1.json", data)
+
+
 def test_put_replaces_and_get_reads_a_range(store: ObjectStore) -> None:
     store.put("blobs/ab/cd/x", b"old")
     store.put("blobs/ab/cd/x", b"0123456789")
@@ -80,17 +86,18 @@ def test_a_key_that_breaks_the_rule_is_refused(store: ObjectStore, key: str) -> 
         object_key(key)
 
 
-def test_of_writers_that_race_for_a_new_key_exactly_one_wins(store: ObjectStore) -> None:
+@pytest.mark.parametrize("same", [False, True])
+def test_of_writers_that_race_for_a_new_key_exactly_one_wins(store: ObjectStore, same: bool) -> None:
     if isinstance(store, S3ObjectStore):
         pytest.skip("moto does not promise that racing conditional writes are atomic: checked by hand on a real store")
 
-    key, winners = "tasks/a/manifest/00000000000000000002.json", list[int]()
+    key, winners, shared = "tasks/a/manifest/00000000000000000002.json", list[int](), b"one object for all"
     start = threading.Barrier(8)
 
     def write(number: int) -> None:
         start.wait()
 
-        if store.put_new(key, str(number).encode()):
+        if store.put_new(key, shared if same else str(number).encode()):
             winners.append(number)
 
     threads = [threading.Thread(target=write, args=(number,)) for number in range(8)]
@@ -102,7 +109,7 @@ def test_of_writers_that_race_for_a_new_key_exactly_one_wins(store: ObjectStore)
         thread.join()
 
     assert len(winners) == 1
-    assert store.get(key) == str(winners[0]).encode()
+    assert store.get(key) == (shared if same else str(winners[0]).encode())
 
 
 def test_a_directory_store_skips_writes_not_yet_in_place(tmp_path: Path) -> None:

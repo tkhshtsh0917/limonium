@@ -24,7 +24,22 @@ class StoreCounts:
     requests: Counter[str] = field(default_factory=Counter)
     sent: int = 0
     received: int = 0
-    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Not a field, so that the counts can be compared, copied and turned into a dict.
+        self._lock = threading.Lock()
+
+    def __getstate__(self) -> dict[str, object]:
+        return {"requests": self.requests, "sent": self.sent, "received": self.received}
+
+    def __setstate__(self, state: dict[str, object]) -> None:
+        self.__dict__.update(state)
+        self._lock = threading.Lock()
+
+    def as_dict(self) -> dict[str, object]:
+        """Return the counts as plain values: the requests by kind, and the bytes sent and received."""
+        with self._lock:
+            return {"requests": dict(self.requests), "sent": self.sent, "received": self.received}
 
     def add(self, request: str, sent: int = 0, received: int = 0) -> None:
         """Count one request of the kind ``request``, which sent ``sent`` bytes and received ``received``."""

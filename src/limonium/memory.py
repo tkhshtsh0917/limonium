@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterable, Sequence
 
 from .contract import Entry, blob_id
@@ -61,17 +62,24 @@ class MemoryObjectStore:
 
     def __init__(self) -> None:
         self._objects: dict[str, bytes] = {}
+        self._lock = threading.Lock()
 
     def put(self, key: str, data: bytes) -> None:
         """Write ``data`` under ``key``, in place of what is there."""
-        self._objects[object_key(key)] = bytes(data)
+        with self._lock:
+            self._objects[object_key(key)] = bytes(data)
 
     def put_new(self, key: str, data: bytes) -> bool:
         """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
-        payload = bytes(data)
+        full = object_key(key)
 
-        # setdefault looks and writes in one step, so threads that race for the key cannot both win.
-        return self._objects.setdefault(object_key(key), payload) is payload
+        # Looking and writing under one lock: of the writers that race for the key, exactly one wins.
+        with self._lock:
+            if full in self._objects:
+                return False
+
+            self._objects[full] = bytes(data)
+            return True
 
     def get(self, key: str, start: int = 0, end: int | None = None) -> bytes:
         """Return the bytes ``start`` to ``end`` of ``key``.

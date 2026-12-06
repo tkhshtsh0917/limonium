@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
-import threading
-from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
 from botocore.exceptions import ClientError
 
 from ..accounting.storage import StoreCounts
 from ..ports import ObjectNotFound, object_key
-from .dialects import CONFLICT, NOT_FOUND, PRECONDITION_FAILED, Dialect, UnsupportedStore, code_of, put_if_new
+from .dialects import (
+    CONFLICT,
+    NOT_FOUND,
+    PRECONDITION_FAILED,
+    Dialect,
+    UnsupportedStore,
+    code_of,
+    prepare_client,
+    put_if_new,
+)
 
 # The key written when a store is opened, to see that it keeps the condition of a new key.
 PROBE = "limonium/probe"
@@ -23,9 +30,16 @@ class S3ObjectStore:
 
     Where to connect, how to sign in and how to retry are the client's settings. When ``check`` is
     true, opening writes `PROBE` twice with the condition that it be new, and refuses the store if
-    the second write is not refused. With `Dialect.GCS`, give the store a client of its own: the
-    header is added through the client's events. Every request sent, a page of a listing or a
-    write sent again included, is counted in ``counts`` under the name of its S3 operation.
+    the second write is not refused. With `Dialect.GCS`, the header is added through a hook on the
+    client's events, to the conditional writes alone, so other stores and code may share the client.
+    Every request the store sends, failed or not, is counted in ``counts`` under the name of its S3
+    operation: a page of a listing, and a write sent again after a conflict, each count. The retries
+    of botocore itself are not seen, and are not counted.
+
+    A conditional write whose answer was lost may be sent again by botocore and refused, as the key
+    is there: the write it made itself. `put_new` then says that it was not written. Saving again
+    finds the generation that was written; `limonium.local.take_over` and `limonium.local.tag_task`
+    may fail though they wrote, which reading the task or the tag shows.
 
     Opening with ``check`` writes, so it needs leave to write; a reader with no such leave opens with
     ``check=False``. boto3 from 1.36 sends checksums with every upload, which some S3-compatible
@@ -51,8 +65,8 @@ class S3ObjectStore:
             raise ValueError(f"{prefix!r} is not a prefix: a key followed by '/'")
 
         self._client, self._bucket, self._prefix, self._dialect = client, bucket, prefix, dialect
-        self._lock = threading.Lock()
         self.counts = StoreCounts() if counts is None else counts
+        prepare_client(client, dialect)
 
         if check:
             self.put_new(PROBE, b"")
@@ -62,10 +76,8 @@ class S3ObjectStore:
 
     def put(self, key: str, data: bytes) -> None:
         """Write ``data`` under ``key``, in place of what is there."""
-        with self._writing():
-            self._client.put_object(Bucket=self._bucket, Key=self._key(key), Body=data)
-
         self.counts.add("PutObject", sent=len(data))
+        self._client.put_object(Bucket=self._bucket, Key=self._key(key), Body=data)
 
     def put_new(self, key: str, data: bytes) -> bool:
         """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
@@ -75,8 +87,7 @@ class S3ObjectStore:
             self.counts.add("PutObject", sent=len(data))
 
             try:
-                with self._writing():
-                    put_if_new(self._client, self._dialect, self._bucket, full, data)
+                put_if_new(self._client, self._dialect, self._bucket, full, data)
                 return True
             except ClientError as error:
                 if code_of(error) in PRECONDITION_FAILED:
@@ -147,10 +158,6 @@ class S3ObjectStore:
 
     def _key(self, key: str) -> str:
         return self._prefix + object_key(key)
-
-    def _writing(self) -> AbstractContextManager[object]:
-        # A write of GCS must not be signed while another adds the header of a new key to the same client.
-        return self._lock if self._dialect is Dialect.GCS else nullcontext()
 
 
 def _is_key(text: str) -> bool:

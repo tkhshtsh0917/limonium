@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
@@ -74,6 +75,30 @@ def test_the_dialect_of_gcs_asks_for_generation_zero_on_new_keys_only(monkeypatc
         store.put("tasks/old", b"x")
 
     assert sent == [("new", b"0"), ("old", None)]
+
+
+def test_the_header_of_gcs_stays_off_the_other_writes_of_a_shared_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[tuple[str, bytes | None]] = []
+
+    with bucket(monkeypatch) as client:
+        plain = S3ObjectStore(client, BUCKET, check=False)
+        gcs = [S3ObjectStore(client, BUCKET, dialect=Dialect.GCS, check=False) for _ in range(2)]
+
+        def seen(request: Any, **_: Any) -> None:
+            name = request.url.rsplit("/", 1)[-1]
+            sent.append((name, request.headers.get("x-goog-if-generation-match")))
+
+            if name == "new":
+                # Another thread writes through the same client while the conditional write is sent.
+                other = threading.Thread(target=plain.put, args=("tasks/meanwhile", b"x"))
+                other.start()
+                other.join()
+
+        client.meta.events.register("before-send.s3.PutObject", seen)
+        gcs[1].put_new("tasks/new", b"x")
+        gcs[0].put("tasks/old", b"x")
+
+    assert sent == [("new", b"0"), ("meanwhile", None), ("old", None)]
 
 
 @pytest.mark.parametrize("prefix", ["runs", "/runs/", "runs//", "../runs/"])

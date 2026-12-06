@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import copy
+import threading
+
 import pytest
+from botocore.exceptions import ClientError
 from local_setup import finished
 from s3_setup import BUCKET, bucket
 
@@ -49,3 +53,31 @@ def test_a_bucket_counts_each_request_it_sends_and_each_page_it_lists(monkeypatc
     assert opened == {"PutObject": 2}
     assert counts.requests == {"PutObject": 1003, "ListObjectsV2": 2, "GetObject": 1, "HeadObject": 1}
     assert (counts.sent, counts.received) == (2002, 1)
+
+
+def test_counts_are_compared_copied_and_read_as_a_dict() -> None:
+    counts = StoreCounts()
+    threads = [threading.Thread(target=counts.add, args=("put", 2, 1)) for _ in range(8)]
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    assert counts.as_dict() == {"requests": {"put": 8}, "sent": 16, "received": 8}
+    assert copy.deepcopy(counts) == counts
+    copied = copy.deepcopy(counts)
+    copied.add("get")
+
+    assert copied != counts
+
+
+def test_a_bucket_counts_a_write_that_failed(monkeypatch: pytest.MonkeyPatch) -> None:
+    with bucket(monkeypatch) as client:
+        store = S3ObjectStore(client, "no-such-bucket", check=False)
+
+        with pytest.raises(ClientError):
+            store.put("tasks/a", b"abc")
+
+    assert (store.counts.requests["PutObject"], store.counts.sent) == (1, 3)

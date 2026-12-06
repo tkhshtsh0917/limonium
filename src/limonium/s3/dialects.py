@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from enum import Enum
 from typing import Any
 
@@ -11,6 +12,9 @@ CONFLICT = frozenset({"ConditionalRequestConflict", "409"})
 NOT_FOUND = frozenset({"NoSuchKey", "NotFound", "404"})
 
 _GCS_EVENT = "before-sign.s3.PutObject"
+_GCS_HOOK = "limonium-gcs-generation-match"
+# Whether the write this thread is sending is one that must find its key new.
+_conditional = threading.local()
 
 
 class Dialect(Enum):
@@ -37,13 +41,23 @@ def put_if_new(client: Any, dialect: Dialect, bucket: str, key: str, data: bytes
         client.put_object(Bucket=bucket, Key=key, Body=data, IfNoneMatch="*")
         return
 
-    # boto3 has no parameter for the header of GCS: it is added to this request alone, while it is signed.
-    client.meta.events.register(_GCS_EVENT, _generation_zero)
+    # The request is signed in this thread, where the flag tells the hook to add the header to it alone.
+    _conditional.active = True
 
     try:
         client.put_object(Bucket=bucket, Key=key, Body=data)
     finally:
-        client.meta.events.unregister(_GCS_EVENT, _generation_zero)
+        _conditional.active = False
+
+
+def prepare_client(client: Any, dialect: Dialect) -> None:
+    """Make ``client`` ready for the conditional writes of ``dialect``.
+
+    boto3 has no parameter for the header of GCS: a hook adds it to the writes `put_if_new` sends, and
+    to no other. It is registered once on each client, however many stores share it.
+    """
+    if dialect is Dialect.GCS:
+        client.meta.events.register(_GCS_EVENT, _generation_zero, unique_id=_GCS_HOOK)
 
 
 def code_of(error: Any) -> str:
@@ -52,4 +66,5 @@ def code_of(error: Any) -> str:
 
 
 def _generation_zero(request: Any, **_: Any) -> None:
-    request.headers["x-goog-if-generation-match"] = "0"
+    if getattr(_conditional, "active", False):
+        request.headers["x-goog-if-generation-match"] = "0"
