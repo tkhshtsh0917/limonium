@@ -58,7 +58,7 @@ line-length = 120
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 
 [tool.mypy]
-files = ["src/limonium", "tests", "scripts"]
+files = ["src/limonium", "tests", "scripts", "assets/scripts"]
 # The development environment (.python-version); ruff keeps the syntax at 3.11.
 python_version = "3.12"
 check_untyped_defs = true

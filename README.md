@@ -1,3 +1,5 @@
+![limonium: a deterministic memory harness for information-seeking agents](https://raw.githubusercontent.com/tkhshtsh0917/limonium/main/assets/social-preview.png)
+
 # limonium
 
 [![checks](https://github.com/tkhshtsh0917/limonium/actions/workflows/ci.yml/badge.svg)](https://github.com/tkhshtsh0917/limonium/actions/workflows/ci.yml)
