@@ -4,20 +4,23 @@ from __future__ import annotations
 
 import hashlib
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from running_setup import carried
 from task_setup import run, started, went_on
 
-from limonium.local import FileLog, RunningTask, StoredTaskError, load_task
-from limonium.local.layout import segment_key
+from limonium.local import DirectoryObjectStore, FileLog, RunningTask, StoredTaskError, load_task
+from limonium.local.layout import manifest_key, segment_key
+from limonium.local.syncmark import SyncMark, write_mark
 
 
 def _renamed(root: Path, former: bool = False) -> tuple[Path, int]:
-    """Run a step after the first sync, then rename the open log as a sync does, and stop there.
+    """Run a step after the first sync, then mark and rename the open log as a sync does, and stop there.
 
-    With ``former``, the segment is named as before keys named digests.
+    With ``former``, the task is written as before epochs and marks: the sync leaves no mark, and the
+    segment is named as before keys named digests.
     """
     run(root, 1)
 
@@ -29,6 +32,13 @@ def _renamed(root: Path, former: bool = False) -> tuple[Path, int]:
     first = load_task(root, "acme").manifest.entries + 1
     digest = hashlib.sha256((directory / "open.jsonl").read_bytes()).hexdigest()
     key = f"log/{first:020}-{entries[-1].seq:020}.jsonl" if former else segment_key(first, entries[-1].seq, digest)
+
+    if former:
+        before = replace(load_task(root, "acme").manifest, epoch=None)
+        DirectoryObjectStore(root).put(manifest_key("acme", 1), before.to_bytes())
+    else:
+        write_mark(directory, SyncMark(1, key))
+
     os.replace(directory / "open.jsonl", directory / key)
 
     return directory, len(entries)
@@ -45,10 +55,11 @@ def test_a_sync_that_stopped_after_the_rename_is_finished_on_opening(tmp_path: P
 
     assert (saved.manifest.generation, saved.manifest.entries) == (2, recorded)
     assert (directory / "open.jsonl").read_bytes() == b""
+    assert not (directory / "sync.json").exists()
 
 
 @pytest.mark.parametrize(
-    "damage", ["open log there too", "two unnamed", "not the next", "lines out of order", "first line missing"]
+    "damage", ["open log there too", "segment gone", "not the next", "lines out of order", "first line missing"]
 )
 def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: Path, damage: str) -> None:
     directory, _ = _renamed(tmp_path)
@@ -57,10 +68,12 @@ def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: 
 
     if damage == "open log there too":
         (directory / "open.jsonl").write_bytes(b"")
-    elif damage == "two unnamed":
-        (directory / "log" / "99999999999999999999-99999999999999999999.jsonl").write_bytes(b"")
+    elif damage == "segment gone":
+        orphan.rename(directory / "elsewhere.jsonl")
     elif damage == "not the next":
-        orphan.rename(directory / "log" / f"{99:020}-{99:020}.jsonl")
+        renamed = directory / "log" / f"{99:020}-{99:020}.{'0' * 16}.jsonl"
+        orphan.rename(renamed)
+        write_mark(directory, SyncMark(1, f"log/{renamed.name}"))
     else:
         lines = orphan.read_bytes().split(b"\n")[:-1]
         kept = [lines[1], lines[0], *lines[2:]] if damage == "lines out of order" else lines[1:]
@@ -71,15 +84,12 @@ def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: 
     with pytest.raises(StoredTaskError) as failed:
         RunningTask(tmp_path, "acme")
 
-    # Nothing is written on the way, and what the failure holds on to does not hold the task.
+    # Nothing is written on the way, the mark stays, and what the failure holds on to does not hold the task.
     assert sorted((directory / "manifest").iterdir()) == manifests
+    assert (directory / "sync.json").exists()
     assert failed.traceback
+    (directory / "sync.json").unlink()
     (directory / "open.jsonl").unlink(missing_ok=True)
-    for path in (directory / "log").iterdir():
-        if path.name not in {
-            segment.key.removeprefix("log/") for segment in load_task(tmp_path, "acme").manifest.segments
-        }:
-            path.unlink()
     RunningTask(tmp_path, "acme").close()
 
 

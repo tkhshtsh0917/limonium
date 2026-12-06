@@ -14,6 +14,7 @@ from .layout import latest_manifest, task_directory
 from .lines import referenced_blobs
 from .objects import DirectoryObjectStore
 from .openlog import OPEN, renamed_to_segment
+from .syncmark import remove_mark
 
 
 def generation_of(root: Path, name: str) -> int:
@@ -29,7 +30,9 @@ def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: in
     ``read`` is the generation the writer read last. Return the generation written.
 
     Raises:
-        StoredTaskError: if another writer wrote a generation since ``read``. Nothing is changed then.
+        StoredTaskError: if another writer wrote a generation since ``read``. Found before the open log
+            is renamed, nothing is changed; found when the generation is written, the open log is a
+            segment no manifest names, which opening the task again leaves alone.
     """
     store = DirectoryObjectStore(root)
     manifest = latest_manifest(store, name)
@@ -37,9 +40,12 @@ def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: in
     if (0 if manifest is None else manifest.generation) != read:
         raise StoredTaskError(f"another writer wrote a generation of {name!r} after generation {read}")
 
-    segment = renamed_to_segment(task_directory(root, name), entries, first)
+    directory = task_directory(root, name)
+    segment = renamed_to_segment(directory, entries, first, read)
+    generation = commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+    remove_mark(directory)
 
-    return commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+    return generation
 
 
 def expect_discardable(directory: Path, synced_entries: int, opened: Sequence[Entry]) -> None:

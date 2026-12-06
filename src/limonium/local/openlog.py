@@ -14,18 +14,23 @@ from .errors import StoredTaskError
 from .generations import commit, next_manifest
 from .layout import latest_manifest, segment_key, segment_prefix, task_directory
 from .lines import referenced_blobs
-from .manifest import Segment
+from .manifest import Manifest, Segment
 from .objects import DirectoryObjectStore
 from .segments import read_log
+from .syncmark import SyncMark, read_mark, remove_mark, write_mark
 
 # The file of a running task that holds the entries after its last segment.
 OPEN = "open.jsonl"
 
 
-def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int) -> Segment:
-    """Rename the open log, which holds ``entries`` from entry ``first`` on, to the next segment, and return it."""
+def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int, read: int) -> Segment:
+    """Rename the open log, which holds ``entries`` from entry ``first`` on, to the next segment, and return it.
+
+    The mark of the sync, after generation ``read``, is on disk before the open log is renamed.
+    """
     data = (directory / OPEN).read_bytes()
     key = segment_key(first, entries[-1].seq, hashlib.sha256(data).hexdigest())
+    write_mark(directory, SyncMark(read, key))
     (directory / "log").mkdir(exist_ok=True)
     os.replace(directory / OPEN, directory / key)
     sync_directory(directory / "log")
@@ -37,32 +42,66 @@ def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int) ->
 def adopt_segment(root: Path, name: str) -> None:
     """Write the manifest that names a segment the open log was renamed to, if a sync stopped before it was written.
 
+    The mark of the sync names the segment. A task last written in a format that names no epoch was
+    synced without marks: there, a segment no manifest names is taken for it, as before.
+
     Raises:
         StoredTaskError: if the files of the task kept under ``name`` below ``root`` do not show one
             sync that stopped there.
     """
-    store, directory = DirectoryObjectStore(root), task_directory(root, name)
-    manifest = latest_manifest(store, name)
+    directory = task_directory(root, name)
+    manifest = latest_manifest(DirectoryObjectStore(root), name)
+    mark = read_mark(directory)
+
+    if mark is not None:
+        _finish_marked(root, name, manifest, mark)
+        remove_mark(directory)
+    elif manifest is None or manifest.epoch is None:
+        _finish_unmarked(root, name, manifest)
+
+
+def _finish_marked(root: Path, name: str, manifest: Manifest | None, mark: SyncMark) -> None:
+    """Adopt the segment of ``mark`` if no generation was written since it was left: else it was, or the sync lost."""
+    directory = task_directory(root, name)
+    named = {segment.key for segment in manifest.segments} if manifest is not None else set()
+
+    if mark.generation != (0 if manifest is None else manifest.generation) or mark.segment in named:
+        return
+
+    if (directory / mark.segment).exists():
+        _adopt(root, name, manifest, mark.segment)
+    elif not (directory / OPEN).exists():
+        raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
+
+
+def _finish_unmarked(root: Path, name: str, manifest: Manifest | None) -> None:
+    """Adopt the one segment no manifest names, as a task written in a format without epochs was synced."""
+    directory = task_directory(root, name)
     named = {segment.key for segment in manifest.segments} if manifest is not None else set()
     orphans = sorted(
         f"log/{path.name}" for path in (directory / "log").glob("*.jsonl") if f"log/{path.name}" not in named
     )
 
-    if not orphans:
-        return
+    if len(orphans) > 1:
+        raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
 
+    if orphans:
+        _adopt(root, name, manifest, orphans[0])
+
+
+def _adopt(root: Path, name: str, manifest: Manifest | None, key: str) -> None:
+    """Commit the segment ``key`` as the entries that follow those of ``manifest``."""
+    store, directory = DirectoryObjectStore(root), task_directory(root, name)
     synced = read_log(store, name, manifest) if manifest is not None else ()
     first = len(synced) + 1
-    (key,) = orphans if len(orphans) == 1 else (None,)
 
-    if key is None or not key.startswith(segment_prefix(first)) or (directory / OPEN).exists():
+    if not key.startswith(segment_prefix(first)) or (directory / OPEN).exists():
         raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
 
     entries = (*synced, *_lines(directory / key, first))
     segment = _described(directory, key, entries, first)
-    blobs = DirectoryBlobStore(root)
 
-    commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+    commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, DirectoryBlobStore(root))))
 
 
 def _described(directory: Path, key: str, entries: Sequence[Entry], first: int) -> Segment:

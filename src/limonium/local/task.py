@@ -25,8 +25,14 @@ class RunningTask:
 
     The log joins the entries synced so far with the open log, `open.jsonl`, which holds every entry
     since and is on disk as each is recorded. `sync` turns the open log into the next segment and
-    writes the next generation. Opening finishes a sync that stopped after the open log was renamed.
-    A task whose opening stopped before its first step is opened again after `discard_opening`.
+    writes the next generation. Opening finishes a sync that stopped after the open log was renamed,
+    unless another writer wrote a generation since. A task whose opening stopped before its first
+    step is opened again after `discard_opening`.
+
+    The task holds off other running tasks, not writers through a store, and epochs do not stop it: a
+    writer that takes the task over (`take_over`) makes the next sync fail, but the open log is kept,
+    and opening the task again goes on with it after the generation that writer wrote. Take a task
+    over only when its running task is gone.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.
@@ -69,7 +75,8 @@ class RunningTask:
         When nothing was recorded since the last sync, nothing is written.
 
         Raises:
-            StoredTaskError: if another writer wrote a generation since. Nothing is changed then.
+            StoredTaskError: if another writer wrote a generation since. Close the task and open it
+                again to go on after the latest generation.
         """
         opened, entries = self._open.entries(), self.entries()
 
