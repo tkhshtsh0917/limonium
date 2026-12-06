@@ -34,6 +34,7 @@ def read_manifest(data: bytes, where: str) -> Manifest:
             log_sha256=None if current else document["log_sha256"],
             epoch=_epoch(document) if document["format"] == FORMAT else None,
         )
+        _expect_types(manifest)
         heads = [manifest.log_head, *(segment.head for segment in manifest.segments)]
 
         # A manifest of the later formats names every head, and one of the first format names none.
@@ -43,6 +44,22 @@ def read_manifest(data: bytes, where: str) -> Manifest:
         raise StoredTaskError(f"{where} is not a manifest of {FORMAT}: {error}") from error
 
     return manifest
+
+
+def _expect_types(manifest: Manifest) -> None:
+    """Fail unless every field of ``manifest`` and of its segments holds a value of its type."""
+    counts = [manifest.generation, manifest.entries]
+    texts = [manifest.task, manifest.state_hash, *manifest.blobs]
+
+    for segment in manifest.segments:
+        counts += [segment.first, segment.last, segment.size]
+        texts += [segment.key, segment.sha256]
+
+    if not all(type(count) is int and count >= 0 for count in counts):
+        raise ValueError("a count it names is not a whole number from 0")
+
+    if not all(type(text) is str for text in texts) or type(manifest.sealed) is not bool:
+        raise ValueError("a name, digest or flag it holds is not of its type")
 
 
 def _epoch(document: Any) -> int:

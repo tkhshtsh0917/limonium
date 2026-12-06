@@ -52,7 +52,8 @@ def save_task_to(
 
     A writer that gives its ``epoch`` (0 for the first writer, or what `take_over` returned) is
     stopped once a writer of a later epoch has taken the task over. Without one, the task is
-    written at the epoch it is held at.
+    written at the epoch it is held at, and nothing stops the writer: a writer that may be taken
+    over gives its epoch.
 
     Raises:
         TaskTakenOver: if a writer of a later epoch than ``epoch`` holds the task. Nothing is written
@@ -63,6 +64,7 @@ def save_task_to(
             wrote the next generation in the meantime.
         LogInvariantError: if ``entries`` is not a valid log.
         BlobNotFound: if a blob the entries refer to is not in ``blobs``.
+        ValueError: if ``epoch`` is not a whole number from 0.
     """
     previous = latest_manifest(store, name)
 

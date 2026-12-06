@@ -35,7 +35,11 @@ def expect_held(manifest: Manifest | None, epoch: int, name: str) -> None:
     Raises:
         TaskTakenOver: if a writer of a later epoch has taken the task over.
         StoredTaskError: if the task is held at an earlier epoch: ``epoch`` was never taken.
+        ValueError: if ``epoch`` is not a whole number from 0.
     """
+    if type(epoch) is not int or epoch < 0:
+        raise ValueError(f"the epoch {epoch!r} is not a whole number from 0")
+
     held = 0 if manifest is None or manifest.epoch is None else manifest.epoch
 
     if held > epoch:

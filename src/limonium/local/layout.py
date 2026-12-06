@@ -101,11 +101,24 @@ def manifest_of(store: ObjectStore, name: str, generation: int) -> Manifest:
     Raises:
         StoredTaskError: if there is no such generation, or its manifest cannot be read.
     """
-    key = manifest_key(name, generation)
-
     try:
-        data = store.get(key)
+        data = store.get(manifest_key(name, generation))
     except ObjectNotFound:
         raise StoredTaskError(f"{name!r} has no generation {generation}") from None
 
-    return read_manifest(data, key)
+    return manifest_in(data, name, generation)
+
+
+def manifest_in(data: bytes, name: str, generation: int) -> Manifest:
+    """Read ``data`` as the manifest of ``generation`` of the task kept under ``name``.
+
+    Raises:
+        StoredTaskError: if ``data`` is not a manifest, or it names another generation.
+    """
+    key = manifest_key(name, generation)
+    manifest = read_manifest(data, key)
+
+    if manifest.generation != generation:
+        raise StoredTaskError(f"{key} names generation {manifest.generation}")
+
+    return manifest

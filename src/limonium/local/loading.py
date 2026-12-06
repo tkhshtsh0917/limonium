@@ -65,6 +65,16 @@ def _loaded(store: ObjectStore, blobs: ObjectBlobStore, name: str, generation: i
     if manifest is None:
         raise StoredTaskError(f"no task is kept as {name!r}{where}")
 
+    return checked_task(store, blobs, name, manifest)
+
+
+def checked_task(store: ObjectStore, blobs: ObjectBlobStore, name: str, manifest: Manifest) -> SavedTask:
+    """Read the task kept under ``name`` in ``store`` as ``manifest`` describes it, checking that they agree.
+
+    Raises:
+        StoredTaskError: if anything does not agree.
+        LogInvariantError: if the entries do not form a valid log.
+    """
     entries = read_log(store, name, manifest)
 
     _expect(len(entries) == manifest.entries, f"{name!r} holds {len(entries)} entries, not {manifest.entries}")

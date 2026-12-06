@@ -8,9 +8,10 @@ from typing import Any
 
 from ..contract import CanonicalValue, canonical_bytes
 from ..ports import ObjectNotFound, ObjectStore
+from .blobs import ObjectBlobStore
 from .errors import StoredTaskError
-from .layout import latest_generation, manifest_key, tag_key
-from .loading import SavedTask, load_task_from
+from .layout import latest_generation, manifest_in, manifest_key, tag_key
+from .loading import SavedTask, checked_task
 from .reading import read_manifest
 
 TAG_FORMAT = "limonium-tag@1"
@@ -66,11 +67,13 @@ def load_tagged(store: ObjectStore, tag: str) -> SavedTask:
             when it was tagged, or the task does not agree with itself.
     """
     name, generation, digest = _read_tag(store, tag)
+    data = _manifest_bytes(store, name, generation)
 
-    if hashlib.sha256(_manifest_bytes(store, name, generation)).hexdigest() != digest:
+    if hashlib.sha256(data).hexdigest() != digest:
         raise StoredTaskError(f"generation {generation} of {name!r} is not the one {tag!r} named")
 
-    return load_task_from(store, name, generation)
+    # The bytes whose digest was checked are the ones read as the manifest.
+    return checked_task(store, ObjectBlobStore(store), name, manifest_in(data, name, generation))
 
 
 def tag_names(store: ObjectStore) -> list[str]:
