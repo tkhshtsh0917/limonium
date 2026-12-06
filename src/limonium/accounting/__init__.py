@@ -13,11 +13,25 @@ provider reports.
 Not every way of running a model reads from its cache all that two contexts share. `reported_usage`
 is the bill with the tokens as the side that ran the model reported them. Where two ways of running
 a task are compared, both bills are worth reporting.
+
+Keeping tasks in a store of objects is counted apart, as it happens (`StoreCounts`,
+`CountedObjectStore`): a log does not record how its task was kept.
 """
 
 from .billing import usage
 from .estimate import ByteEstimate
 from .prices import DEFAULT_PRICES, CallCost, Prices, Usage
 from .reported import reported_usage
+from .storage import CountedObjectStore, StoreCounts
 
-__all__ = ["ByteEstimate", "CallCost", "DEFAULT_PRICES", "Prices", "Usage", "reported_usage", "usage"]
+__all__ = [
+    "ByteEstimate",
+    "CallCost",
+    "CountedObjectStore",
+    "DEFAULT_PRICES",
+    "Prices",
+    "StoreCounts",
+    "Usage",
+    "reported_usage",
+    "usage",
+]

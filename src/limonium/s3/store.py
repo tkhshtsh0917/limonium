@@ -8,6 +8,7 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
+from ..accounting.storage import StoreCounts
 from ..ports import ObjectNotFound, object_key
 from .dialects import CONFLICT, NOT_FOUND, PRECONDITION_FAILED, Dialect, UnsupportedStore, code_of, put_if_new
 
@@ -23,7 +24,8 @@ class S3ObjectStore:
     Where to connect, how to sign in and how to retry are the client's settings. When ``check`` is
     true, opening writes `PROBE` twice with the condition that it be new, and refuses the store if
     the second write is not refused. With `Dialect.GCS`, give the store a client of its own: the
-    header is added through the client's events.
+    header is added through the client's events. Every request sent, a page of a listing or a
+    write sent again included, is counted in ``counts`` under the name of its S3 operation.
 
     Raises:
         UnsupportedStore: if the store does not keep the condition of a new key.
@@ -31,13 +33,21 @@ class S3ObjectStore:
     """
 
     def __init__(
-        self, client: Any, bucket: str, prefix: str = "", dialect: Dialect = Dialect.S3, *, check: bool = True
+        self,
+        client: Any,
+        bucket: str,
+        prefix: str = "",
+        dialect: Dialect = Dialect.S3,
+        *,
+        check: bool = True,
+        counts: StoreCounts | None = None,
     ) -> None:
         if prefix and not (prefix.endswith("/") and _is_key(prefix[:-1])):
             raise ValueError(f"{prefix!r} is not a prefix: a key followed by '/'")
 
         self._client, self._bucket, self._prefix, self._dialect = client, bucket, prefix, dialect
         self._lock = threading.Lock()
+        self.counts = StoreCounts() if counts is None else counts
 
         if check:
             self.put_new(PROBE, b"")
@@ -50,11 +60,15 @@ class S3ObjectStore:
         with self._writing():
             self._client.put_object(Bucket=self._bucket, Key=self._key(key), Body=data)
 
+        self.counts.add("PutObject", sent=len(data))
+
     def put_new(self, key: str, data: bytes) -> bool:
         """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
         full, attempt = self._key(key), 1
 
         while True:
+            self.counts.add("PutObject", sent=len(data))
+
             try:
                 with self._writing():
                     put_if_new(self._client, self._dialect, self._bucket, full, data)
@@ -87,8 +101,12 @@ class S3ObjectStore:
         ranged = {} if start == 0 and end is None else {"Range": f"bytes={start}-{'' if end is None else end - 1}"}
 
         try:
-            return bytes(self._client.get_object(Bucket=self._bucket, Key=full, **ranged)["Body"].read())
+            data = bytes(self._client.get_object(Bucket=self._bucket, Key=full, **ranged)["Body"].read())
+            self.counts.add("GetObject", received=len(data))
+            return data
         except ClientError as error:
+            self.counts.add("GetObject")
+
             if code_of(error) in NOT_FOUND:
                 raise ObjectNotFound(key) from None
 
@@ -104,9 +122,17 @@ class S3ObjectStore:
             Bucket=self._bucket, Prefix=self._prefix + prefix
         )
 
-        return sorted(item["Key"][len(self._prefix) :] for page in pages for item in page.get("Contents", []))
+        found: list[str] = []
+
+        for page in pages:
+            self.counts.add("ListObjectsV2")
+            found.extend(item["Key"][len(self._prefix) :] for item in page.get("Contents", []))
+
+        return sorted(found)
 
     def _head(self, key: str, full: str) -> None:
+        self.counts.add("HeadObject")
+
         try:
             self._client.head_object(Bucket=self._bucket, Key=full)
         except ClientError as error:
