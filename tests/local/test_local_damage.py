@@ -8,8 +8,8 @@ import pytest
 from local_setup import finished, started
 from world import scripted
 
-from limonium.local import DirectoryObjectStore, StoredTaskError, load_task, save_task, saving
-from limonium.local.layout import latest_manifest
+from limonium.local import DirectoryObjectStore, StoredTaskError, load_task, save_task, save_task_to
+from limonium.local.layout import manifest_key
 
 
 def _saved(root: Path) -> Path:
@@ -59,20 +59,24 @@ def test_another_log_is_not_written_over_a_task(tmp_path: Path) -> None:
         save_task(tmp_path, "acme", other.kernel.entries(), ports.blobs)
 
 
-def test_a_generation_that_another_writer_wrote_first_is_not_overwritten(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+class _WrittenFirst(DirectoryObjectStore):
+    """A directory store in which another writer writes the next generation once a save wrote its segment."""
+
+    def put(self, key: str, data: bytes) -> None:
+        super().put(key, data)
+
+        if "/log/" in key:
+            super().put_new(manifest_key("run", 2), b"{}")
+
+
+def test_a_generation_that_another_writer_wrote_first_is_not_overwritten(tmp_path: Path) -> None:
     episode, ports, rest = started(1, 1)
     save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs)
     directory = tmp_path / "tasks" / "run"
-    first = latest_manifest(DirectoryObjectStore(tmp_path), "run")
     episode.step(scripted(rest)(episode.context()))
-    # The other writer creates the next generation after this one has read the latest.
-    (directory / "manifest" / f"{2:020}.json").write_bytes(b"{}")
-    monkeypatch.setattr(saving, "latest_manifest", lambda *_: first)
 
     with pytest.raises(StoredTaskError, match="another writer"):
-        save_task(tmp_path, "run", episode.kernel.entries(), ports.blobs)
+        save_task_to(_WrittenFirst(tmp_path), "run", episode.kernel.entries(), ports.blobs)
 
     assert (directory / "manifest" / f"{2:020}.json").read_bytes() == b"{}"
 

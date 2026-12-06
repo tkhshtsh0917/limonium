@@ -8,8 +8,8 @@ import pytest
 from local_setup import finished, started
 from world import scripted
 
-from limonium.local import FORMAT, StoredTaskError, TaskTakenOver, load_task_from, save_task_to, saving, take_over
-from limonium.local.layout import latest_manifest, manifest_key
+from limonium.local import FORMAT, StoredTaskError, TaskTakenOver, load_task_from, save_task_to, take_over
+from limonium.local.layout import manifest_key
 from limonium.local.lines import log_digest
 from limonium.local.segments import write_segment
 from limonium.memory import MemoryObjectStore
@@ -57,18 +57,26 @@ def test_an_epoch_that_was_never_taken_is_refused() -> None:
     assert memory.keys() == []
 
 
-def test_a_writer_whose_task_was_taken_over_while_it_wrote_stops_at_its_commit(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    memory = MemoryObjectStore()
+class _TakenOverWhileWriting(MemoryObjectStore):
+    """A store in which another writer takes the task over once the first segment of a save is written."""
+
+    taken = False
+
+    def put(self, key: str, data: bytes) -> None:
+        super().put(key, data)
+
+        if "/log/" in key and not self.taken:
+            self.taken = True
+            take_over(self, "acme")
+
+
+def test_a_writer_whose_task_was_taken_over_while_it_wrote_stops_at_its_commit() -> None:
+    memory = _TakenOverWhileWriting()
     episode, ports, rest = started(1, 1)
+    memory.taken = True
     save_task_to(memory, "acme", episode.kernel.entries(), ports.blobs, epoch=0)
-    read = latest_manifest(memory, "acme")
-    take_over(memory, "acme")
+    memory.taken = False
     episode.step(scripted(rest)(episode.context()))
-    # The old writer read the latest manifest before the task was taken over, and checks it once more after.
-    answers = iter([read])
-    monkeypatch.setattr(saving, "latest_manifest", lambda *where: next(answers, None) or latest_manifest(*where))
 
     with pytest.raises(TaskTakenOver):
         save_task_to(memory, "acme", episode.kernel.entries(), ports.blobs, epoch=0)
