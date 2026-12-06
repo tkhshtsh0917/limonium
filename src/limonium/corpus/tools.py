@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Iterable, Sequence
 
 from ..ports import Fetched, SourceNotFound
@@ -32,6 +33,9 @@ class CorpusSearch:
     text by ``title_weight``, and the name adds ``+title`` and the weight. A corpus without titles is
     indexed, ranked and named as before titles could be given.
 
+    Threads may share one search: it answers them one at a time. Searches that should run side by
+    side need one search each, built from the same documents; they return the same documents.
+
     Raises:
         ValueError: if a URL occurs twice, ``k`` is not positive, or ``title_weight`` is negative.
     """
@@ -56,6 +60,7 @@ class CorpusSearch:
         self.name = f"{name}+fts5@{sqlite3.sqlite_version}+{tokenizer.value}+k{k}"
         self._rank = "bm25(corpus)"
         self._index = sqlite3.connect(":memory:", check_same_thread=False)
+        self._lock = threading.Lock()
 
         if self._titled:
             self.name += f"+title{title_weight:g}"
@@ -81,9 +86,12 @@ class CorpusSearch:
 
         # Every term is quoted, so that nothing in a query is read as FTS5 syntax.
         expression = " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
-        rows = self._index.execute(
-            f"SELECT url FROM corpus WHERE corpus MATCH ? ORDER BY {self._rank}, url LIMIT ?", (expression, self._k)
-        )
+
+        # The one connection is not safe to use from two threads at once: their searches failed or came back mixed up.
+        with self._lock:
+            rows = self._index.execute(
+                f"SELECT url FROM corpus WHERE corpus MATCH ? ORDER BY {self._rank}, url LIMIT ?", (expression, self._k)
+            ).fetchall()
 
         return [_fetched(self.name, self._documents[url]) for (url,) in rows]
 

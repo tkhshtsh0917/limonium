@@ -28,3 +28,5 @@ The search ranks by BM25 in the full-text index FTS5 of SQLite, which comes with
 | `site` of a `Document` | the unit in which sources count as independent; the host of the URL unless given |
 
 The tool's name records the name of the corpus, the version of SQLite, the tokenizer, `k` and the weight of titles, since each of them can change the results. A replay needs the same.
+
+Threads may share one search, which answers them one at a time. For searches that run side by side, build one search for each thread from the same documents.

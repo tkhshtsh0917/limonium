@@ -2,6 +2,12 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
+## Unreleased
+
+### Fixed
+
+- `CorpusSearch` answers threads that share it one at a time. Its one SQLite connection was used by them at once, and a search could fail or return the documents of another thread's query, with nothing raised. Searches that should run side by side need one `CorpusSearch` each, built from the same documents.
+
 ## 0.3.1 (2026-12-06)
 
 A running task that was taken over stops when it is opened again, instead of going on with its open log; and syncs that fail or lose to another writer leave its files and entries as they were.
