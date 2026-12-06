@@ -12,7 +12,7 @@ from .blobs import DirectoryBlobStore
 from .durable import sync_directory
 from .errors import StoredTaskError
 from .generations import commit, next_manifest
-from .layout import latest_manifest, segment_key, task_directory
+from .layout import latest_manifest, segment_key, segment_prefix, task_directory
 from .lines import referenced_blobs
 from .manifest import Segment
 from .objects import DirectoryObjectStore
@@ -24,7 +24,8 @@ OPEN = "open.jsonl"
 
 def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int) -> Segment:
     """Rename the open log, which holds ``entries`` from entry ``first`` on, to the next segment, and return it."""
-    key = segment_key(first, entries[-1].seq)
+    data = (directory / OPEN).read_bytes()
+    key = segment_key(first, entries[-1].seq, hashlib.sha256(data).hexdigest())
     (directory / "log").mkdir(exist_ok=True)
     os.replace(directory / OPEN, directory / key)
     sync_directory(directory / "log")
@@ -54,7 +55,7 @@ def adopt_segment(root: Path, name: str) -> None:
     first = len(synced) + 1
     (key,) = orphans if len(orphans) == 1 else (None,)
 
-    if key is None or not key.startswith(segment_key(first, 0)[:24]) or (directory / OPEN).exists():
+    if key is None or not key.startswith(segment_prefix(first)) or (directory / OPEN).exists():
         raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
 
     entries = (*synced, *_lines(directory / key, first))

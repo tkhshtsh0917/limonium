@@ -10,6 +10,7 @@ from ..ports import BlobStore, ObjectStore
 from .blobs import ObjectBlobStore
 from .errors import StoredTaskError
 from .generations import commit, next_manifest
+from .handover import expect_held
 from .layout import latest_manifest, task_directory
 from .lines import names_log, referenced_blobs
 from .manifest import Manifest
@@ -40,26 +41,51 @@ def save_task(root: Path | str, name: str, entries: Sequence[Entry], blobs: Blob
         lock.close()
 
 
-def save_task_to(store: ObjectStore, name: str, entries: Sequence[Entry], blobs: BlobStore) -> int:
+def save_task_to(
+    store: ObjectStore, name: str, entries: Sequence[Entry], blobs: BlobStore, *, epoch: int | None = None
+) -> int:
     """Write the task of the log ``entries`` under ``name`` in ``store``, and return its generation.
 
     A task that was written before under ``name`` is continued: the entries that are new go to a
     segment of their own and a manifest of the next generation, written last and only if no other
     writer wrote that generation. When nothing is new, nothing is written and the generation stays.
 
+    A writer that gives its ``epoch`` (0 for the first writer, or what `take_over` returned) is
+    stopped once a writer of a later epoch has taken the task over. Without one, the task is
+    written at the epoch it is held at.
+
     Raises:
+        TaskTakenOver: if a writer of a later epoch than ``epoch`` holds the task. Nothing is written
+            then, unless the task was taken over while this writer wrote; its segment and blobs stay
+            unreferenced.
         StoredTaskError: if ``name`` cannot be used, if what was written under it is not the start
-            of ``entries``, or if another writer wrote the next generation in the meantime.
+            of ``entries``, if it is held at an earlier epoch than ``epoch``, or if another writer
+            wrote the next generation in the meantime.
         LogInvariantError: if ``entries`` is not a valid log.
         BlobNotFound: if a blob the entries refer to is not in ``blobs``.
     """
     previous = latest_manifest(store, name)
+
+    if epoch is not None:
+        expect_held(previous, epoch, name)
 
     _expect_continued(previous, entries, name)
 
     if previous is not None and previous.entries == len(entries):
         return previous.generation
 
+    try:
+        return _written(store, name, previous, entries, blobs)
+    except StoredTaskError:
+        if epoch is not None:
+            expect_held(latest_manifest(store, name), epoch, name)
+        raise
+
+
+def _written(
+    store: ObjectStore, name: str, previous: Manifest | None, entries: Sequence[Entry], blobs: BlobStore
+) -> int:
+    """Write the blobs ``entries`` need and the entries after ``previous``, then commit the next generation."""
     needed = referenced_blobs(entries, blobs)
     kept = ObjectBlobStore(store)
 

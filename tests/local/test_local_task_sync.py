@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -13,8 +14,11 @@ from limonium.local import FileLog, RunningTask, StoredTaskError, load_task
 from limonium.local.layout import segment_key
 
 
-def _renamed(root: Path) -> tuple[Path, int]:
-    """Run a step after the first sync, then rename the open log as a sync does, and stop there."""
+def _renamed(root: Path, former: bool = False) -> tuple[Path, int]:
+    """Run a step after the first sync, then rename the open log as a sync does, and stop there.
+
+    With ``former``, the segment is named as before keys named digests.
+    """
     run(root, 1)
 
     with RunningTask(root, "acme") as task:
@@ -23,13 +27,16 @@ def _renamed(root: Path) -> tuple[Path, int]:
 
     directory = root / "tasks" / "acme"
     first = load_task(root, "acme").manifest.entries + 1
-    os.replace(directory / "open.jsonl", directory / segment_key(first, entries[-1].seq))
+    digest = hashlib.sha256((directory / "open.jsonl").read_bytes()).hexdigest()
+    key = f"log/{first:020}-{entries[-1].seq:020}.jsonl" if former else segment_key(first, entries[-1].seq, digest)
+    os.replace(directory / "open.jsonl", directory / key)
 
     return directory, len(entries)
 
 
-def test_a_sync_that_stopped_after_the_rename_is_finished_on_opening(tmp_path: Path) -> None:
-    directory, recorded = _renamed(tmp_path)
+@pytest.mark.parametrize("former", [False, True])
+def test_a_sync_that_stopped_after_the_rename_is_finished_on_opening(tmp_path: Path, former: bool) -> None:
+    directory, recorded = _renamed(tmp_path, former)
 
     with RunningTask(tmp_path, "acme") as task:
         assert len(task.entries()) == recorded

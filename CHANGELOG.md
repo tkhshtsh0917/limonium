@@ -8,11 +8,13 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 - `ObjectStore`: objects under keys, as an object storage keeps them. `put_new` writes a key only if it is new, and of writers that race for the same key exactly one succeeds; `put` replaces; `get` reads a range; `keys` lists by prefix. Keys follow one rule everywhere (`object_key`). `MemoryObjectStore` keeps objects in memory, and `limonium.local.DirectoryObjectStore` keeps each key as a file under a root, written whole.
 - `limonium.local.save_task_to`, `load_task_from` and `task_names_in` write, read and list tasks in any `ObjectStore`, under the same keys and in the same bytes as on local disk. `save_task` and `load_task` now do their work through a `DirectoryObjectStore` of the root; what they write is unchanged. `ObjectBlobStore` keeps blobs in an `ObjectStore`.
+- `limonium.local.take_over` hands a task in a store to a writer of the next epoch: it writes the next generation with the same log and an epoch one higher, and returns that epoch. `save_task_to(..., epoch=...)` stops a writer of an earlier epoch with `TaskTakenOver` (a `StoredTaskError`), before it writes anything or, when the task was taken over while it wrote, at its commit.
 
 ### Changed
 
 - Tasks on disk are written in the format `limonium-task@3`: a manifest names the `epoch` of the writer that wrote it, which counts the writers that have held the task. Every writer is at epoch 0 for now. Tasks written as `limonium-task@2` (`FORMAT_WITHOUT_EPOCH`) or `limonium-task@1` are still read, with no epoch (None); continuing one writes the next generation in the new format, at epoch 0.
 - `DirectoryBlobStore` is an `ObjectBlobStore` over a `DirectoryObjectStore`, and `SavedTask.blobs` is an `ObjectBlobStore`. A manifest that names a segment by something that is not a key, such as a path that leaves the task, is refused instead of followed.
+- The key of a segment names the start of the digest of its bytes (`log/{first}-{last}.{sha256[:16]}.jsonl`), so that two writers who write the same entries differently never write under one key. Tasks whose segments are named as before are still read and continued.
 
 ## 0.2.2 (2026-12-05)
 

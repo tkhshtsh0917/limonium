@@ -1,7 +1,7 @@
 """Where the parts of a task lie in a store of objects, and the names a task may be kept under.
 
     blobs/{aa}/{bb}/{sha256}
-    tasks/{name}/log/{first_seq:020}-{last_seq:020}.jsonl
+    tasks/{name}/log/{first_seq:020}-{last_seq:020}.{sha256[:16]}.jsonl
     tasks/{name}/manifest/{generation:020}.json
 
 A local root keeps the same keys as paths below it, so its files are those of the store.
@@ -43,9 +43,18 @@ def task_directory(root: Path, name: str) -> Path:
     return root.joinpath(*task_prefix(name).split("/")[:-1])
 
 
-def segment_key(first: int, last: int) -> str:
-    """Return where, below the prefix of its task, the segment of entries ``first`` to ``last`` lies."""
-    return f"log/{first:020}-{last:020}.jsonl"
+def segment_key(first: int, last: int, digest: str) -> str:
+    """Return where, below the prefix of its task, the segment of entries ``first`` to ``last`` lies.
+
+    The key names the start of the ``digest`` of the segment's bytes, so that writers who write the
+    same entries differently never write under one key.
+    """
+    return f"{segment_prefix(first)}{last:020}.{digest[:16]}.jsonl"
+
+
+def segment_prefix(first: int) -> str:
+    """Return how the key of every segment that starts at entry ``first`` begins, in this format or the former."""
+    return f"log/{first:020}-"
 
 
 def manifest_key(name: str, generation: int) -> str:

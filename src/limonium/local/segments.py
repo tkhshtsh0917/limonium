@@ -17,11 +17,12 @@ def write_segment(store: ObjectStore, name: str, entries: Sequence[Entry], writt
     """Write the entries after the first ``written`` as a segment, and return it with the head of the whole log."""
     new = entries[written:]
     data = segment_bytes(new)
-    key = segment_key(new[0].seq, new[-1].seq)
+    digest = hashlib.sha256(data).hexdigest()
+    key = segment_key(new[0].seq, new[-1].seq, digest)
 
     store.put(task_prefix(name) + key, data)
 
-    return Segment(new[0].seq, new[-1].seq, key, len(data), hashlib.sha256(data).hexdigest(), log_head(entries))
+    return Segment(new[0].seq, new[-1].seq, key, len(data), digest, log_head(entries))
 
 
 def read_log(store: ObjectStore, name: str, manifest: Manifest) -> tuple[Entry, ...]:
