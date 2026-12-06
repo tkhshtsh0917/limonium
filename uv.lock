@@ -883,7 +883,7 @@ wheels = [
 
 [[package]]
 name = "limonium"
-version = "0.3.1.dev0"
+version = "0.3.1"
 source = { editable = "." }
 
 [package.optional-dependencies]

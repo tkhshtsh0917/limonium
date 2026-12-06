@@ -15,10 +15,10 @@ New to the idea? [How limonium keeps a task](https://tkhshtsh0917.github.io/limo
 ## Install
 
 ```bash
-pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.3.0"
+pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.3.1"
 ```
 
-Python 3.11 or later, and nothing else: the core uses the standard library only. `[tokenizers]` adds counting tokens with a model's own tokenizer, and `[s3]` keeping tasks in an S3-compatible bucket. limonium is not on PyPI. Without `@v0.3.0` you get the main branch, which can hold more than the latest version: the [changelog](CHANGELOG.md) says what came with which.
+Python 3.11 or later, and nothing else: the core uses the standard library only. `[tokenizers]` adds counting tokens with a model's own tokenizer, and `[s3]` keeping tasks in an S3-compatible bucket. limonium is not on PyPI. Without `@v0.3.1` you get the main branch, which can hold more than the latest version: the [changelog](CHANGELOG.md) says what came with which.
 
 ## Usage
 
@@ -179,7 +179,7 @@ A task can be kept in any store of objects — a local directory, memory, or an 
 
 ## Status
 
-Early development: every interface may change before 1.0.0. 0.3.0 is the latest version. What is checked and what is not is in [What is verified](https://tkhshtsh0917.github.io/limonium/design/verification/).
+Early development: every interface may change before 1.0.0. 0.3.1 is the latest version. What is checked and what is not is in [What is verified](https://tkhshtsh0917.github.io/limonium/design/verification/).
 
 | Version | Goal | State |
 | --- | --- | --- |

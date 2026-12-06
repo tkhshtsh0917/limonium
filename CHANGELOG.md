@@ -2,7 +2,9 @@
 
 What each version holds, the names a log records for what wrote it, and what is known not to work yet. Before 1.0.0, any version may change any interface.
 
-## Unreleased
+## 0.3.1 (2026-12-06)
+
+A running task that was taken over stops when it is opened again, instead of going on with its open log; and syncs that fail or lose to another writer leave its files and entries as they were.
 
 ### Changed
 

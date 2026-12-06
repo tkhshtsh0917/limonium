@@ -27,4 +27,4 @@ An agent that searches has to keep track of what it found, what supports it and 
 
 ## Status
 
-Early development: the interfaces may change with any version before 1.0.0. 0.3.0 is the latest version: it keeps tasks in object storage. What is checked and what is not is in [What is verified](design/verification.md), and what changed in each version in the [changelog](about/changelog.md).
+Early development: the interfaces may change with any version before 1.0.0. 0.3.1 is the latest version: 0.3.0 brought keeping tasks in object storage, and 0.3.1 fixes how a running task is taken over. What is checked and what is not is in [What is verified](design/verification.md), and what changed in each version in the [changelog](about/changelog.md).

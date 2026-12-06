@@ -3,10 +3,10 @@
 limonium is installed from its repository; it is not published to a package index. It needs Python 3.11 or later and nothing else.
 
 ```bash
-pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.3.0"
+pip install "limonium @ git+https://github.com/tkhshtsh0917/limonium.git@v0.3.1"
 ```
 
-This installs the latest version, 0.3.0. Without `@v0.3.0` you get the main branch, which can hold more than the latest version: the [changelog](../about/changelog.md) says what came with which version.
+This installs the latest version, 0.3.1. Without `@v0.3.1` you get the main branch, which can hold more than the latest version: the [changelog](../about/changelog.md) says what came with which version.
 
 ## Extras
 
