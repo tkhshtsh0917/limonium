@@ -18,6 +18,7 @@ from .blobs import DirectoryBlobStore
 from .errors import StoredTaskError
 from .loading import SavedTask, load_task, task_names
 from .manifest import FORMAT, FORMER_FORMAT, Manifest, Segment
+from .objects import DirectoryObjectStore
 from .reading import read_manifest
 from .running import FileLog
 from .saving import save_task
@@ -27,6 +28,7 @@ __all__ = [
     "FORMAT",
     "FORMER_FORMAT",
     "DirectoryBlobStore",
+    "DirectoryObjectStore",
     "FileLog",
     "Manifest",
     "RunningTask",

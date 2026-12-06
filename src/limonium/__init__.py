@@ -4,7 +4,7 @@ from .clocks import ManualClock, SystemClock
 from .episode import Completion, Episode, EpisodeError, Harness
 from .extract import PlainText
 from .kernel import Kernel, Ports, TaskSpec
-from .memory import MemoryBlobStore, MemoryLog
+from .memory import MemoryBlobStore, MemoryLog, MemoryObjectStore
 from .ports import (
     BlobNotFound,
     BlobStore,
@@ -14,6 +14,8 @@ from .ports import (
     Fetched,
     FetchTool,
     Log,
+    ObjectNotFound,
+    ObjectStore,
     Rendered,
     Renderer,
     SearchTool,
@@ -40,6 +42,9 @@ __all__ = [
     "ManualClock",
     "MemoryBlobStore",
     "MemoryLog",
+    "MemoryObjectStore",
+    "ObjectNotFound",
+    "ObjectStore",
     "PlainText",
     "Ports",
     "Rendered",

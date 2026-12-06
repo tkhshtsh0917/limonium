@@ -1,11 +1,11 @@
-"""Stores that live in memory: enough for experiments, gone with the process."""
+"""Stores that live in memory: a log, blobs and objects, enough for experiments and tests, gone with the process."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
 from .contract import Entry, blob_id
-from .ports import BlobNotFound
+from .ports import BlobNotFound, ObjectNotFound, object_key, object_range
 
 
 class MemoryBlobStore:
@@ -54,3 +54,40 @@ class MemoryLog:
     def fork(self) -> MemoryLog:
         """Return a log with the same entries that grows on its own."""
         return MemoryLog(self._entries)
+
+
+class MemoryObjectStore:
+    """Objects in a dictionary, under keys that follow the rule of keys."""
+
+    def __init__(self) -> None:
+        self._objects: dict[str, bytes] = {}
+
+    def put(self, key: str, data: bytes) -> None:
+        """Write ``data`` under ``key``, in place of what is there."""
+        self._objects[object_key(key)] = bytes(data)
+
+    def put_new(self, key: str, data: bytes) -> bool:
+        """Write ``data`` under ``key`` if nothing is there, and say whether it was written."""
+        payload = bytes(data)
+
+        # setdefault looks and writes in one step, so threads that race for the key cannot both win.
+        return self._objects.setdefault(object_key(key), payload) is payload
+
+    def get(self, key: str, start: int = 0, end: int | None = None) -> bytes:
+        """Return the bytes ``start`` to ``end`` of ``key``.
+
+        Raises:
+            ObjectNotFound: if nothing is kept under ``key``.
+            ValueError: if the range is not within ``0 <= start <= end``.
+        """
+        try:
+            data = self._objects[object_key(key)]
+        except KeyError:
+            raise ObjectNotFound(key) from None
+
+        first, last = object_range(len(data), start, end)
+        return data[first:last]
+
+    def keys(self, prefix: str = "") -> list[str]:
+        """Return, in increasing order, every key that begins with ``prefix``."""
+        return sorted(key for key in self._objects if key.startswith(prefix))
