@@ -10,12 +10,14 @@ identifier cannot tell them apart.
     blobs/{aa}/{bb}/{sha256}
     tasks/{name}/log/{first_seq:020}-{last_seq:020}.{sha256[:16]}.jsonl
     tasks/{name}/manifest/{generation:020}.json
+    tags/{tag}.json
 
 A log is written in segments, one line for every entry in its canonical byte form, each under a key
 that names the start of its digest. A manifest says which segments and blobs make up the task in one
 generation, names the head of its log, and the epoch of the writer that holds it (`take_over` moves
 it to the next). Writing a task again adds a segment with the entries that are new and a manifest of
-the next generation; nothing that was written is changed.
+the next generation; nothing that was written is changed. A tag names one generation of a task
+(`tag_task`), is written once, and reads that generation back (`load_tagged`).
 """
 
 from .blobs import DirectoryBlobStore, ObjectBlobStore
@@ -27,12 +29,14 @@ from .objects import DirectoryObjectStore
 from .reading import read_manifest
 from .running import FileLog
 from .saving import save_task, save_task_to
+from .tags import TAG_FORMAT, load_tagged, tag_names, tag_task, tagged
 from .task import RunningTask
 
 __all__ = [
     "FORMAT",
     "FORMAT_WITHOUT_EPOCH",
     "FORMER_FORMAT",
+    "TAG_FORMAT",
     "DirectoryBlobStore",
     "DirectoryObjectStore",
     "FileLog",
@@ -43,12 +47,16 @@ __all__ = [
     "Segment",
     "StoredTaskError",
     "TaskTakenOver",
+    "load_tagged",
     "load_task",
     "load_task_from",
     "read_manifest",
     "save_task",
     "save_task_to",
     "task_names",
+    "tag_names",
+    "tag_task",
+    "tagged",
     "take_over",
     "task_names_in",
 ]

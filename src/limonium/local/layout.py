@@ -3,6 +3,7 @@
     blobs/{aa}/{bb}/{sha256}
     tasks/{name}/log/{first_seq:020}-{last_seq:020}.{sha256[:16]}.jsonl
     tasks/{name}/manifest/{generation:020}.json
+    tags/{tag}.json
 
 A local root keeps the same keys as paths below it, so its files are those of the store.
 """
@@ -28,10 +29,23 @@ def task_prefix(name: str) -> str:
         StoredTaskError: if ``name`` is not 1 to 200 letters, digits, dots, underscores or hyphens,
             not starting with a dot.
     """
-    if not _NAME.fullmatch(name):
-        raise StoredTaskError(f"a task cannot be kept under the name {name!r}")
+    return f"tasks/{_named(name, 'a task cannot be kept under')}/"
 
-    return f"tasks/{name}/"
+
+def tag_key(tag: str) -> str:
+    """Return the key of the tag ``tag``.
+
+    Raises:
+        StoredTaskError: if ``tag`` does not follow the rule of the names of tasks.
+    """
+    return f"tags/{_named(tag, 'a tag cannot be')}.json"
+
+
+def _named(name: str, refusal: str) -> str:
+    if not _NAME.fullmatch(name):
+        raise StoredTaskError(f"{refusal} the name {name!r}")
+
+    return name
 
 
 def task_directory(root: Path, name: str) -> Path:

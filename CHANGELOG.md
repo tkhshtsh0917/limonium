@@ -9,6 +9,7 @@ What each version holds, the names a log records for what wrote it, and what is 
 - `ObjectStore`: objects under keys, as an object storage keeps them. `put_new` writes a key only if it is new, and of writers that race for the same key exactly one succeeds; `put` replaces; `get` reads a range; `keys` lists by prefix. Keys follow one rule everywhere (`object_key`). `MemoryObjectStore` keeps objects in memory, and `limonium.local.DirectoryObjectStore` keeps each key as a file under a root, written whole.
 - `limonium.local.save_task_to`, `load_task_from` and `task_names_in` write, read and list tasks in any `ObjectStore`, under the same keys and in the same bytes as on local disk. `save_task` and `load_task` now do their work through a `DirectoryObjectStore` of the root; what they write is unchanged. `ObjectBlobStore` keeps blobs in an `ObjectStore`.
 - `limonium.local.take_over` hands a task in a store to a writer of the next epoch: it writes the next generation with the same log and an epoch one higher, and returns that epoch. `save_task_to(..., epoch=...)` stops a writer of an earlier epoch with `TaskTakenOver` (a `StoredTaskError`), before it writes anything or, when the task was taken over while it wrote, at its commit.
+- Tags: `limonium.local.tag_task` names one generation of a task in a store (`tags/{tag}.json`, written once, so the same name always names the same point), and `load_tagged` reads that generation back, refusing it if its manifest is no longer the one that was tagged. `tagged` and `tag_names` read tags.
 
 ### Changed
 
