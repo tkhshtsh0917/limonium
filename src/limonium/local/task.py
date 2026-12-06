@@ -31,8 +31,8 @@ class RunningTask:
 
     The task holds off other running tasks, not writers through a store, and epochs do not stop it: a
     writer that takes the task over (`take_over`) makes the next sync fail, but the open log is kept,
-    and opening the task again goes on with it after the generation that writer wrote. Take a task
-    over only when its running task is gone.
+    also when the sync had stopped after its rename, and opening the task again goes on with it after
+    the generation that writer wrote. Take a task over only when its running task is gone.
 
     Raises:
         StoredTaskError: if another writer holds the task, or its files do not agree.

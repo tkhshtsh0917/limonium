@@ -30,6 +30,7 @@ def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int, re
     """
     data = (directory / OPEN).read_bytes()
     key = segment_key(first, entries[-1].seq, hashlib.sha256(data).hexdigest())
+
     write_mark(directory, SyncMark(read, key))
     (directory / "log").mkdir(exist_ok=True)
     os.replace(directory / OPEN, directory / key)
@@ -39,10 +40,20 @@ def renamed_to_segment(directory: Path, entries: Sequence[Entry], first: int, re
     return _described(directory, key, entries, first)
 
 
-def adopt_segment(root: Path, name: str) -> None:
-    """Write the manifest that names a segment the open log was renamed to, if a sync stopped before it was written.
+def renamed_back(directory: Path, key: str) -> None:
+    """Make the segment ``key``, which no manifest names, the open log again, and return once that is on disk."""
+    os.replace(directory / key, directory / OPEN)
+    sync_directory(directory / "log")
+    sync_directory(directory)
 
-    The mark of the sync names the segment. A task last written in a format that names no epoch was
+
+def adopt_segment(root: Path, name: str) -> None:
+    """Finish a sync that stopped after the open log was renamed, before the next generation was written.
+
+    The mark of the sync names the segment. If no generation was written since, the manifest that
+    names it is written. If another writer wrote one with the same entries, as a take over does, the
+    segment becomes the open log again, so that the task goes on after it; if that writer wrote
+    more entries, the segment is left unread. A task last written in a format that names no epoch was
     synced without marks: there, a segment no manifest names is taken for it, as before.
 
     Raises:
@@ -61,32 +72,48 @@ def adopt_segment(root: Path, name: str) -> None:
 
 
 def _finish_marked(root: Path, name: str, manifest: Manifest | None, mark: SyncMark) -> None:
-    """Adopt the segment of ``mark`` if no generation was written since it was left: else it was, or the sync lost."""
+    """Finish the sync ``mark`` names: adopt its segment, or make it the open log again if another writer wrote since.
+
+    Raises:
+        StoredTaskError: if neither the segment nor the open log is there.
+    """
     directory = task_directory(root, name)
     named = {segment.key for segment in manifest.segments} if manifest is not None else set()
+    renamed, opened = (directory / mark.segment).exists(), (directory / OPEN).exists()
 
-    if mark.generation != (0 if manifest is None else manifest.generation) or mark.segment in named:
+    if mark.segment in named or opened:
+        # The sync was committed, or it stopped before the rename: the segment, if any, is an older one.
         return
 
-    if (directory / mark.segment).exists():
-        _adopt(root, name, manifest, mark.segment)
-    elif not (directory / OPEN).exists():
+    if not renamed:
         raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
+
+    if mark.generation == (0 if manifest is None else manifest.generation):
+        _adopt(root, name, manifest, mark.segment)
+    elif mark.segment.startswith(segment_prefix(1 + (0 if manifest is None else manifest.entries))):
+        # Another writer wrote a generation with the same entries, as a take over does: go on after it.
+        renamed_back(directory, mark.segment)
 
 
 def _finish_unmarked(root: Path, name: str, manifest: Manifest | None) -> None:
-    """Adopt the one segment no manifest names, as a task written in a format without epochs was synced."""
+    """Adopt the one segment no manifest names, as a task written in a format without epochs was synced.
+
+    An open log that is there shows that no such sync stopped, and a task with no manifest whose
+    segments are more than one was left by saves that stopped: neither is changed.
+    """
     directory = task_directory(root, name)
     named = {segment.key for segment in manifest.segments} if manifest is not None else set()
     orphans = sorted(
         f"log/{path.name}" for path in (directory / "log").glob("*.jsonl") if f"log/{path.name}" not in named
     )
 
+    if not orphans or (directory / OPEN).exists() or (manifest is None and len(orphans) > 1):
+        return
+
     if len(orphans) > 1:
         raise StoredTaskError(f"the files of {directory} do not show where its last sync stopped")
 
-    if orphans:
-        _adopt(root, name, manifest, orphans[0])
+    _adopt(root, name, manifest, orphans[0])
 
 
 def _adopt(root: Path, name: str, manifest: Manifest | None, key: str) -> None:

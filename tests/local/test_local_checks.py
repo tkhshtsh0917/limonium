@@ -66,6 +66,22 @@ def test_a_manifest_whose_fields_are_not_of_their_types_is_refused(
         load_task_from(memory, "acme")
 
 
+def test_a_generation_whose_manifest_names_another_is_not_tagged() -> None:
+    memory = _saved()
+    _rewritten(memory, {"generation": 7})
+
+    with pytest.raises(StoredTaskError, match="names generation 7"):
+        tag_task(memory, "first", "acme", 1)
+
+    assert memory.keys("tags/") == []
+
+
+@pytest.mark.parametrize("generation", [0, -1, True, 1.0])
+def test_a_generation_that_is_not_a_whole_number_from_one_is_not_tagged(generation: Any) -> None:
+    with pytest.raises(ValueError, match="not a whole number from 1"):
+        tag_task(_saved(), "first", "acme", generation)
+
+
 def test_a_tag_reads_its_manifest_once_and_uses_the_bytes_it_checked() -> None:
     memory = _saved()
     tag_task(memory, "first", "acme")

@@ -15,7 +15,7 @@ Blobs and segments are written with `put` under keys that name their content, so
 
 On a local root, a running task also keeps three files beside its task: `writer.lock`, which keeps a second local writer out; `open.jsonl`, the entries since its last segment; and, while it syncs, `sync.json`, which names the segment its open log becomes. None of them belongs to the task, but a `DirectoryObjectStore` of the root lists them with the rest: leave them out when copying a root to a bucket. A bucket opened with the check holds `limonium/probe`, an empty object below the store's prefix.
 
-A segment that no manifest names is left where it is, unread: a writer that stopped, or was stopped, before its manifest leaves one. Opening a running task finishes only the sync that `sync.json` names, and only if no generation was written since. A task last written in `limonium-task@2` or before was synced without that file; there, the one segment no manifest names is taken as the open log of a sync that stopped, as 0.2.x did.
+A segment that no manifest names is left where it is, unread: a writer that stopped, or was stopped, before its manifest leaves one. Opening a running task finishes only the sync that `sync.json` names: it writes the next generation if none was written since, and makes the segment the open log again if another writer wrote one with the same entries, as `take_over` does. A sync that loses to another writer leaves its open log as it was. A task last written in `limonium-task@2` or before was synced without that file; there, the one segment no manifest names is taken as the open log of a sync that stopped, as 0.2.x did.
 
 ## Segments
 

@@ -1,0 +1,73 @@
+"""A sync that loses to another writer as it commits leaves the open log as it was, or what that writer wrote."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from running_setup import carried
+from task_setup import run, went_on
+
+from limonium.contract import Entry
+from limonium.local import (
+    DirectoryObjectStore,
+    Manifest,
+    RunningTask,
+    StoredTaskError,
+    generations,
+    load_task,
+    save_task_to,
+    take_over,
+)
+from limonium.ports import ObjectStore
+
+
+def _lost(root: Path, first: Callable[[RunningTask], object]) -> list[Entry]:
+    """Run a step, and sync it while ``first`` writes before the commit; return the entries recorded."""
+    with RunningTask(root, "acme") as task:
+        carried(went_on(task), 1, steps=1)
+        recorded = list(task.entries())
+        commit = generations.commit
+
+        def written_first(store: ObjectStore, name: str, manifest: Manifest) -> int:
+            first(task)
+            return commit(store, name, manifest)
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr("limonium.local.steps.commit", written_first)
+
+            with pytest.raises(StoredTaskError, match="another writer"):
+                task.sync()
+
+    assert not (root / "tasks" / "acme" / "sync.json").exists()
+
+    return recorded
+
+
+def test_a_sync_that_loses_to_a_take_over_keeps_the_open_log(tmp_path: Path) -> None:
+    run(tmp_path, 1)
+    kept = len(load_task(tmp_path, "acme").entries)
+    recorded = _lost(tmp_path, lambda task: take_over(DirectoryObjectStore(tmp_path), "acme"))
+    manifest = load_task(tmp_path, "acme").manifest
+
+    assert (manifest.entries, manifest.generation, manifest.epoch) == (kept, 2, 1)
+    assert (tmp_path / "tasks" / "acme" / "open.jsonl").exists()
+
+    with RunningTask(tmp_path, "acme") as task:
+        assert list(task.entries()) == recorded
+        assert task.sync() == 3
+
+
+def test_a_sync_that_loses_to_a_writer_of_the_same_segment_leaves_it_to_that_writer(tmp_path: Path) -> None:
+    run(tmp_path, 1)
+
+    def saved_first(task: RunningTask) -> None:
+        save_task_to(DirectoryObjectStore(tmp_path), "acme", task.entries(), task.blobs)
+
+    recorded = _lost(tmp_path, saved_first)
+
+    assert list(load_task(tmp_path, "acme").entries) == recorded
+
+    with RunningTask(tmp_path, "acme") as task:
+        assert list(task.entries()) == recorded

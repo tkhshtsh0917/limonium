@@ -12,7 +12,6 @@ from .blobs import ObjectBlobStore
 from .errors import StoredTaskError
 from .layout import latest_generation, manifest_in, manifest_key, tag_key
 from .loading import SavedTask, checked_task
-from .reading import read_manifest
 
 TAG_FORMAT = "limonium-tag@1"
 
@@ -24,8 +23,12 @@ def tag_task(store: ObjectStore, tag: str, name: str, generation: int | None = N
 
     Raises:
         StoredTaskError: if ``tag`` or ``name`` cannot be used, the task has no such generation, its
-            manifest cannot be read, or a tag of that name exists.
+            manifest cannot be read or names another generation, or a tag of that name exists.
+        ValueError: if ``generation`` is not a whole number from 1.
     """
+    if generation is not None and (type(generation) is not int or generation < 1):
+        raise ValueError(f"the generation {generation!r} is not a whole number from 1")
+
     key = tag_key(tag)
     chosen = latest_generation(store, name) if generation is None else generation
 
@@ -33,7 +36,7 @@ def tag_task(store: ObjectStore, tag: str, name: str, generation: int | None = N
         raise StoredTaskError(f"no task is kept as {name!r}")
 
     data = _manifest_bytes(store, name, chosen)
-    read_manifest(data, manifest_key(name, chosen))
+    manifest_in(data, name, chosen)
     document: dict[str, CanonicalValue] = {
         "format": TAG_FORMAT,
         "tag": tag,

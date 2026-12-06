@@ -54,7 +54,7 @@ print(sum(entry.op.type is OpType.RUN_RESUMED for entry in saved.entries))
 
 Going on records `RUN_RESUMED`. The step a task stopped in ends there, at whatever point it stopped; here it stopped between steps, so nothing was lost. A replay of the task stops where the task stopped and goes on the same way, so the log stays a record of what happened. A task whose process stopped before its first step began is not resumed: `discard_opening` empties what its opening recorded, and the task is opened again.
 
-`RunningTask(root, name)` holds the task for one writer: a second writer that opens it fails until the first closes it. Its log joins the segments synced so far with the open log, `open.jsonl`, which holds every entry since and is on disk as each entry is recorded (`FileLog`). A sync marks what it does in `sync.json` before it renames the open log, so opening the task again finishes a sync that stopped after the rename, unless another writer wrote a generation since ([Files a task is kept in](../reference/files.md)).
+`RunningTask(root, name)` holds the task for one writer: a second writer that opens it fails until the first closes it. Its log joins the segments synced so far with the open log, `open.jsonl`, which holds every entry since and is on disk as each entry is recorded (`FileLog`). A sync marks what it does in `sync.json` before it renames the open log, so opening the task again finishes a sync that stopped after the rename. If another writer wrote a generation since, as `take_over` does, the open log is kept and the task goes on after that generation ([Files a task is kept in](../reference/files.md)).
 
 ## After it ran
 

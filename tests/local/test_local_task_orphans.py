@@ -87,7 +87,7 @@ def test_a_segment_left_by_a_save_that_stopped_does_not_stop_a_running_task(tmp_
     assert _opened(tmp_path) == (len(episode.kernel.entries()), 1, 0)
 
 
-def test_a_sync_after_which_another_writer_took_the_task_over_is_not_finished(tmp_path: Path) -> None:
+def test_a_sync_after_which_the_task_was_taken_over_goes_on_after_the_new_generation(tmp_path: Path) -> None:
     run(tmp_path, 1)
     directory = tmp_path / "tasks" / "acme"
 
@@ -102,8 +102,14 @@ def test_a_sync_after_which_another_writer_took_the_task_over_is_not_finished(tm
     os.replace(directory / "open.jsonl", directory / key)
     take_over(DirectoryObjectStore(tmp_path), "acme")
 
-    assert _opened(tmp_path) == (first - 1, 2, 1)
+    assert _opened(tmp_path) == (len(entries), 2, 1)
     assert not (directory / "sync.json").exists()
+    assert not (directory / key).exists()
+
+    with RunningTask(tmp_path, "acme") as task:
+        assert task.sync() == 3
+
+    assert load_task(tmp_path, "acme").entries == tuple(entries)
 
 
 def test_a_mark_left_before_the_rename_is_removed_and_the_open_log_kept(tmp_path: Path) -> None:
@@ -118,23 +124,6 @@ def test_a_mark_left_before_the_rename_is_removed_and_the_open_log_kept(tmp_path
 
     assert _opened(tmp_path) == (recorded, 1, 0)
     assert not (directory / "sync.json").exists()
-
-
-def test_a_running_task_taken_over_fails_its_sync_and_writes_nothing(tmp_path: Path) -> None:
-    run(tmp_path, 1)
-    kept = len(load_task(tmp_path, "acme").entries)
-
-    with RunningTask(tmp_path, "acme") as task:
-        carried(went_on(task), 1, steps=1)
-        take_over(DirectoryObjectStore(tmp_path), "acme")
-
-        with pytest.raises(StoredTaskError, match="another writer"):
-            task.sync()
-
-    manifest = load_task(tmp_path, "acme").manifest
-
-    assert (manifest.entries, manifest.generation, manifest.epoch) == (kept, 2, 1)
-    assert not (tmp_path / "tasks" / "acme" / "sync.json").exists()
 
 
 def test_a_mark_that_does_not_read_as_one_stops_the_opening(tmp_path: Path) -> None:

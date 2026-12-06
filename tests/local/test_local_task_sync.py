@@ -58,17 +58,13 @@ def test_a_sync_that_stopped_after_the_rename_is_finished_on_opening(tmp_path: P
     assert not (directory / "sync.json").exists()
 
 
-@pytest.mark.parametrize(
-    "damage", ["open log there too", "segment gone", "not the next", "lines out of order", "first line missing"]
-)
+@pytest.mark.parametrize("damage", ["segment gone", "not the next", "lines out of order", "first line missing"])
 def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: Path, damage: str) -> None:
     directory, _ = _renamed(tmp_path)
     # Segments are named by the entries they hold, so the one the open log became sorts last.
     orphan = sorted((directory / "log").iterdir())[-1]
 
-    if damage == "open log there too":
-        (directory / "open.jsonl").write_bytes(b"")
-    elif damage == "segment gone":
+    if damage == "segment gone":
         orphan.rename(directory / "elsewhere.jsonl")
     elif damage == "not the next":
         renamed = directory / "log" / f"{99:020}-{99:020}.{'0' * 16}.jsonl"
@@ -91,6 +87,19 @@ def test_files_that_do_not_show_where_a_sync_stopped_stop_the_opening(tmp_path: 
     (directory / "sync.json").unlink()
     (directory / "open.jsonl").unlink(missing_ok=True)
     RunningTask(tmp_path, "acme").close()
+
+
+def test_a_mark_whose_open_log_is_still_there_names_an_older_segment_and_is_removed(tmp_path: Path) -> None:
+    directory, _ = _renamed(tmp_path)
+    older = sorted((directory / "log").iterdir())[-1]
+    # The open log is there again, as a sync that stopped before its rename leaves it.
+    (directory / "open.jsonl").write_bytes(b"")
+
+    with RunningTask(tmp_path, "acme") as task:
+        assert len(task.entries()) == load_task(tmp_path, "acme").manifest.entries
+
+    assert older.exists()
+    assert not (directory / "sync.json").exists()
 
 
 def test_an_open_log_from_a_later_entry_takes_only_what_follows_and_is_not_forked(tmp_path: Path) -> None:

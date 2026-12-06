@@ -13,7 +13,7 @@ from .generations import commit, next_manifest
 from .layout import latest_manifest, task_directory
 from .lines import referenced_blobs
 from .objects import DirectoryObjectStore
-from .openlog import OPEN, renamed_to_segment
+from .openlog import OPEN, renamed_back, renamed_to_segment
 from .syncmark import remove_mark
 
 
@@ -30,9 +30,9 @@ def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: in
     ``read`` is the generation the writer read last. Return the generation written.
 
     Raises:
-        StoredTaskError: if another writer wrote a generation since ``read``. Found before the open log
-            is renamed, nothing is changed; found when the generation is written, the open log is a
-            segment no manifest names, which opening the task again leaves alone.
+        StoredTaskError: if another writer wrote a generation since ``read``. The open log is left as
+            it was, also when that is found only as the generation is written, unless that writer
+            wrote the same segment.
     """
     store = DirectoryObjectStore(root)
     manifest = latest_manifest(store, name)
@@ -42,7 +42,20 @@ def synced(root: Path, name: str, read: int, entries: Sequence[Entry], first: in
 
     directory = task_directory(root, name)
     segment = renamed_to_segment(directory, entries, first, read)
-    generation = commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+
+    try:
+        generation = commit(store, name, next_manifest(manifest, entries, segment, referenced_blobs(entries, blobs)))
+    except StoredTaskError:
+        # Another writer wrote the generation: the segment is the open log again, unless that writer's
+        # manifest names it, having written the same entries in the same bytes.
+        latest = latest_manifest(store, name)
+
+        if latest is None or segment.key not in {kept.key for kept in latest.segments}:
+            renamed_back(directory, segment.key)
+
+        remove_mark(directory)
+        raise
+
     remove_mark(directory)
 
     return generation
