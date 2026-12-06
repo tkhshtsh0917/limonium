@@ -9,7 +9,8 @@ writer gives: branches of one task share its identifier, so the identifier canno
     {root}/tasks/{name}/manifest/{generation:020}.json
 
 A log is written in segments, one line for every entry in its canonical byte form. A manifest says
-which segments and blobs make up the task in one generation, and names the head of its log. Writing
+which segments and blobs make up the task in one generation, names the head of its log, and the
+epoch of the writer that wrote it. Writing
 a task again adds a segment with the entries that are new and a manifest of the next generation;
 nothing that was written is changed.
 """
@@ -17,7 +18,7 @@ nothing that was written is changed.
 from .blobs import DirectoryBlobStore
 from .errors import StoredTaskError
 from .loading import SavedTask, load_task, task_names
-from .manifest import FORMAT, FORMER_FORMAT, Manifest, Segment
+from .manifest import FORMAT, FORMAT_WITHOUT_EPOCH, FORMER_FORMAT, Manifest, Segment
 from .objects import DirectoryObjectStore
 from .reading import read_manifest
 from .running import FileLog
@@ -26,6 +27,7 @@ from .task import RunningTask
 
 __all__ = [
     "FORMAT",
+    "FORMAT_WITHOUT_EPOCH",
     "FORMER_FORMAT",
     "DirectoryBlobStore",
     "DirectoryObjectStore",

@@ -33,6 +33,8 @@ def next_manifest(
         state_hash=state_hash(state),
         sealed=state.sealed,
         blobs=blobs,
+        # A task written in an earlier format was held by one writer: it goes on at epoch 0.
+        epoch=0 if previous is None or previous.epoch is None else previous.epoch,
     )
 
 

@@ -8,6 +8,10 @@ What each version holds, the names a log records for what wrote it, and what is 
 
 - `ObjectStore`: objects under keys, as an object storage keeps them. `put_new` writes a key only if it is new, and of writers that race for the same key exactly one succeeds; `put` replaces; `get` reads a range; `keys` lists by prefix. Keys follow one rule everywhere (`object_key`). `MemoryObjectStore` keeps objects in memory, and `limonium.local.DirectoryObjectStore` keeps each key as a file under a root, written whole. They are the ground that keeping tasks in an object storage will be built on; nothing uses them yet.
 
+### Changed
+
+- Tasks on disk are written in the format `limonium-task@3`: a manifest names the `epoch` of the writer that wrote it, which counts the writers that have held the task. Every writer is at epoch 0 for now. Tasks written as `limonium-task@2` (`FORMAT_WITHOUT_EPOCH`) or `limonium-task@1` are still read, with no epoch (None); continuing one writes the next generation in the new format, at epoch 0.
+
 ## 0.2.2 (2026-12-05)
 
 ### Added
